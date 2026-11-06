@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CheckCircle2, HeartHandshake } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -374,9 +375,8 @@ export const Route = createFileRoute("/presentes")({
 
 function GiftCard({ gift, confirmed }: { gift: Gift; confirmed: number }) {
   const { openPix } = useGifting();
-  const [amount, setAmount] = useState(String(Number(gift.suggested_amount)));
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const st = giftStatus(gift, confirmed);
-  const value = Number(amount.replace(",", "."));
 
   return (
     <article className="paper-card group flex flex-col overflow-hidden transition-transform duration-500 hover:-translate-y-1">
@@ -406,33 +406,31 @@ function GiftCard({ gift, confirmed }: { gift: Gift; confirmed: number }) {
             </p>
           </div>
         )}
-        <div className="mt-5 flex items-center gap-2">
-          <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">R$</span>
-          <Input
-            aria-label={`Valor para ${gift.title}`}
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
-            className="h-10 font-display text-lg text-primary"
-          />
+        <div className="mt-5 flex items-center justify-between">
+          <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Valor do presente</span>
+          <strong className="font-display text-xl text-primary">{formatBRL(Number(gift.suggested_amount))}</strong>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">Sugestão: {formatBRL(Number(gift.suggested_amount))}</p>
-        <Button
-          variant="elegant"
-          size="xl"
-          className="mt-5 w-full"
-          onClick={() =>
-            openPix({
-              amount: Number.isFinite(value) && value > 0 ? value : undefined,
-              giftId: gift.id,
-              giftTitle: gift.title,
-              kind: "gift",
-            })
-          }
-        >
-          Presentear
+        <Button variant="elegant" size="xl" className="mt-5 w-full" onClick={() => setDetailsOpen(true)}>
+          Ver presente
         </Button>
       </div>
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto rounded-2xl">
+          <img src={giftImage(gift)} alt={gift.title} className="h-52 w-full rounded-xl object-cover" />
+          <DialogTitle className="font-serif text-2xl text-primary">{gift.title}</DialogTitle>
+          <DialogDescription className="leading-relaxed">{gift.description}</DialogDescription>
+          <div className="flex items-center justify-between rounded-lg bg-secondary/60 p-4">
+            <span className="text-sm text-muted-foreground">Valor</span>
+            <strong className="font-display text-2xl text-primary">{formatBRL(Number(gift.suggested_amount))}</strong>
+          </div>
+          <Button variant="elegant" size="xl" className="w-full" onClick={() => {
+            setDetailsOpen(false);
+            openPix({ amount: Number(gift.suggested_amount), giftId: gift.id, giftTitle: gift.title, kind: "gift" });
+          }}>
+            Presentear com PIX
+          </Button>
+        </DialogContent>
+      </Dialog>
     </article>
   );
 }
