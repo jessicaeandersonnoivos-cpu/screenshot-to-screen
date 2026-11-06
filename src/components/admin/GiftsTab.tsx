@@ -59,6 +59,7 @@ function toDraft(g: Gift): Draft {
 export function GiftsTab() {
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const { data: gifts = [], isLoading } = useQuery({
     queryKey: ["admin", "gifts"],
@@ -263,11 +264,48 @@ export function GiftsTab() {
                     </button>
                   ))}
                 </div>
-                <Input
-                  placeholder="Ou cole o link de uma imagem (https://...)"
-                  value={draft.image_url}
-                  onChange={(e) => setDraft({ ...draft, image_url: e.target.value })}
-                />
+                <div className="space-y-2">
+                  <Label>Enviar imagem do computador</Label>
+                  <Input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingImage}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 5 * 1024 * 1024) {
+                        toast.error("A imagem deve ter no máximo 5 MB");
+                        e.target.value = "";
+                        return;
+                      }
+                      setUploadingImage(true);
+                      try {
+                        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+                        const path = `${crypto.randomUUID()}.${ext}`;
+                        const { error } = await supabase.storage.from("gift-images").upload(path, file, {
+                          cacheControl: "3600", upsert: false, contentType: file.type,
+                        });
+                        if (error) throw error;
+                        const { data } = supabase.storage.from("gift-images").getPublicUrl(path);
+                        setDraft((current) => current ? { ...current, image_url: data.publicUrl, image_key: null } : current);
+                        toast.success("Imagem enviada");
+                      } catch (error) {
+                        toast.error(error instanceof Error ? error.message : "Não foi possível enviar a imagem");
+                      } finally {
+                        setUploadingImage(false);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">JPG, PNG ou WEBP · até 5 MB</p>
+                  <Label>Ou cole o link de uma imagem</Label>
+                  <Input
+                    placeholder="https://..."
+                    value={draft.image_url}
+                    onChange={(e) => setDraft({ ...draft, image_url: e.target.value })}
+                  />
+                  {draft.image_url && <img src={draft.image_url} alt="Prévia do presente" className="h-28 w-40 rounded-lg object-cover" />}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
