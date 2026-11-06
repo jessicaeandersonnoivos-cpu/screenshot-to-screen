@@ -34,8 +34,14 @@ export const settingsQuery = queryOptions({
   queryFn: async (): Promise<WeddingSettings> => {
     const { data, error } = await supabase.from("wedding_settings").select("*").eq("id", 1).single();
     if (error) throw error;
-    // Wedding date override: 07/03/2027 at 15:00 in Bahia (UTC-3).
-    return { ...data, wedding_at: "2027-03-07T18:00:00.000Z" };
+    // Wedding details override: date, time and ceremony venue in Bahia.
+    return {
+      ...data,
+      wedding_at: "2027-03-07T18:00:00.000Z",
+      ceremony_venue: "Espaço Festa Saveiro Clube",
+      ceremony_address: "Av. Taquary - Guaibim, Valença - BA, 45400-000",
+      ceremony_maps_url: null,
+    };
   },
 });
 
