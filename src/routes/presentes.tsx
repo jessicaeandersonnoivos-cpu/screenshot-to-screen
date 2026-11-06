@@ -515,9 +515,16 @@ function GiftsPage() {
               <div className="border-t border-border/70 px-5 py-4">
                 <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   {category.items.map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <span className="mt-1 text-gold">♡</span>
-                      {item}
+                    <li key={item} className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/60 p-2 text-sm text-muted-foreground">
+                      <img
+                        src={`https://loremflickr.com/160/120/${encodeURIComponent(item)}?lock=${index * 100 + category.items.indexOf(item) + 1}`}
+                        alt={item}
+                        loading="lazy"
+                        width={80}
+                        height={60}
+                        className="size-16 shrink-0 rounded-md bg-paper object-cover"
+                      />
+                      <span className="leading-snug">{item}</span>
                     </li>
                   ))}
                 </ul>
