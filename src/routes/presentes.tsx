@@ -522,6 +522,11 @@ function GiftsPage() {
                         loading="lazy"
                         width={80}
                         height={60}
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          image.onerror = null;
+                          image.src = "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=160&h=120&q=80";
+                        }}
                         className="size-16 shrink-0 rounded-md bg-paper object-cover"
                       />
                       <span className="leading-snug">{item}</span>
