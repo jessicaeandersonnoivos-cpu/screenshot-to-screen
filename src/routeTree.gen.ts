@@ -10,33 +10,102 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConfirmarPresencaRouteImport } from './routes/confirmar-presenca'
+import { Route as ContribuirRouteImport } from './routes/contribuir'
+import { Route as PresentesRouteImport } from './routes/presentes'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminEntrarRouteImport } from './routes/admin.entrar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfirmarPresencaRoute = ConfirmarPresencaRouteImport.update({
+  id: '/confirmar-presenca',
+  path: '/confirmar-presenca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContribuirRoute = ContribuirRouteImport.update({
+  id: '/contribuir',
+  path: '/contribuir',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PresentesRoute = PresentesRouteImport.update({
+  id: '/presentes',
+  path: '/presentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEntrarRoute = AdminEntrarRouteImport.update({
+  id: '/admin/entrar',
+  path: '/admin/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/confirmar-presenca': typeof ConfirmarPresencaRoute
+  '/contribuir': typeof ContribuirRoute
+  '/presentes': typeof PresentesRoute
+  '/admin/entrar': typeof AdminEntrarRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/confirmar-presenca': typeof ConfirmarPresencaRoute
+  '/contribuir': typeof ContribuirRoute
+  '/presentes': typeof PresentesRoute
+  '/admin/entrar': typeof AdminEntrarRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/confirmar-presenca': typeof ConfirmarPresencaRoute
+  '/contribuir': typeof ContribuirRoute
+  '/presentes': typeof PresentesRoute
+  '/admin/entrar': typeof AdminEntrarRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/confirmar-presenca'
+    | '/contribuir'
+    | '/presentes'
+    | '/admin/entrar'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/confirmar-presenca'
+    | '/contribuir'
+    | '/presentes'
+    | '/admin/entrar'
+    | '/admin'
+  id:
+    | '__root__'
+    | '/'
+    | '/confirmar-presenca'
+    | '/contribuir'
+    | '/presentes'
+    | '/admin/entrar'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConfirmarPresencaRoute: typeof ConfirmarPresencaRoute
+  ContribuirRoute: typeof ContribuirRoute
+  PresentesRoute: typeof PresentesRoute
+  AdminEntrarRoute: typeof AdminEntrarRoute
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +117,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confirmar-presenca': {
+      id: '/confirmar-presenca'
+      path: '/confirmar-presenca'
+      fullPath: '/confirmar-presenca'
+      preLoaderRoute: typeof ConfirmarPresencaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contribuir': {
+      id: '/contribuir'
+      path: '/contribuir'
+      fullPath: '/contribuir'
+      preLoaderRoute: typeof ContribuirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/presentes': {
+      id: '/presentes'
+      path: '/presentes'
+      fullPath: '/presentes'
+      preLoaderRoute: typeof PresentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/entrar': {
+      id: '/admin/entrar'
+      path: '/admin/entrar'
+      fullPath: '/admin/entrar'
+      preLoaderRoute: typeof AdminEntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConfirmarPresencaRoute: ConfirmarPresencaRoute,
+  ContribuirRoute: ContribuirRoute,
+  PresentesRoute: PresentesRoute,
+  AdminEntrarRoute: AdminEntrarRoute,
+  AdminIndexRoute: AdminIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
