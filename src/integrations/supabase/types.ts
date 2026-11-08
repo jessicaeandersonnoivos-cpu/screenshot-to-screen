@@ -66,6 +66,7 @@ export type Database = {
       }
       gifts: {
         Row: {
+          category: string
           created_at: string
           description: string
           goal_amount: number | null
@@ -79,6 +80,7 @@ export type Database = {
           title: string
         }
         Insert: {
+          category?: string
           created_at?: string
           description?: string
           goal_amount?: number | null
@@ -92,6 +94,7 @@ export type Database = {
           title: string
         }
         Update: {
+          category?: string
           created_at?: string
           description?: string
           goal_amount?: number | null
