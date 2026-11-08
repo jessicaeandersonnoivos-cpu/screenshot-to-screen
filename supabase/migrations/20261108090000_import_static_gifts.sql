@@ -4,7 +4,7 @@ ALTER TABLE public.gifts
   ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'Presentes especiais';
 
 INSERT INTO public.gifts (title, category, description, suggested_amount, is_active, sort_order)
-SELECT seed.title, seed.category, seed.description, seed.suggested_amount, false, seed.sort_order
+SELECT seed.title, seed.category, seed.description, seed.suggested_amount, seed.is_active, seed.sort_order
 FROM (VALUES
   ('Jogo de panelas', 'Utensílios de cozinha', 'Presente sugerido para nossa casa.', 100, false, 1000),
   ('Frigideira antiaderente', 'Utensílios de cozinha', 'Presente sugerido para nossa casa.', 100, false, 1001),
@@ -230,7 +230,7 @@ FROM (VALUES
   ('Kit de primeiros socorros', 'Diversos e outros presentes', 'Presente sugerido para nossa casa.', 100, false, 1221),
   ('Organizadores diversos', 'Diversos e outros presentes', 'Presente sugerido para nossa casa.', 100, false, 1222),
   ('Presente surpresa para o casal', 'Diversos e outros presentes', 'Presente sugerido para nossa casa.', 100, false, 1223)
-) AS seed(title, category, description, suggested_amount, sort_order)
+) AS seed(title, category, description, suggested_amount, is_active, sort_order)
 WHERE NOT EXISTS (
   SELECT 1 FROM public.gifts existing
   WHERE lower(existing.title) = lower(seed.title)
