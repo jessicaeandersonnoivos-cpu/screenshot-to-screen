@@ -18,334 +18,8 @@ import {
   progressQuery,
   settingsQuery,
   type Gift,
+  GIFT_CATEGORIES,
 } from "@/lib/wedding";
-
-const GIFT_CATEGORIES = [
-  {
-    "title": "Utensílios de cozinha",
-    "items": [
-      "Jogo de panelas",
-      "Frigideira antiaderente",
-      "Panela de pressão",
-      "Jogo de pratos",
-      "Faqueiro completo",
-      "Jogo de copos",
-      "Jogo de xícaras",
-      "Conjunto de facas",
-      "Tábua de corte",
-      "Escorredor de louças",
-      "Potes herméticos",
-      "Porta-temperos",
-      "Jarra de suco",
-      "Travessas",
-      "Assadeiras",
-      "Formas de bolo",
-      "Ralador",
-      "Leiteira",
-      "Garrafa térmica",
-      "Jogo de utensílios de silicone"
-    ]
-  },
-  {
-    "title": "Eletrodomésticos",
-    "items": [
-      "Air fryer",
-      "Liquidificador",
-      "Batedeira",
-      "Cafeteira elétrica",
-      "Sanduicheira",
-      "Torradeira",
-      "Micro-ondas",
-      "Mixer",
-      "Panela elétrica de arroz",
-      "Aspirador de pó",
-      "Ventilador",
-      "Processador de alimentos",
-      "Espremedor de frutas",
-      "Chaleira elétrica"
-    ]
-  },
-  {
-    "title": "Cama, mesa e banho",
-    "items": [
-      "Jogo de cama casal",
-      "Jogo de cama queen",
-      "Edredom de casal",
-      "Cobre-leito",
-      "Colcha de cama",
-      "Travesseiros",
-      "Protetor de colchão",
-      "Manta de casal",
-      "Jogo de toalhas de banho",
-      "Toalhas de rosto",
-      "Toalhas de lavabo",
-      "Roupões de banho",
-      "Tapete de banheiro",
-      "Toalha de mesa",
-      "Jogo americano",
-      "Guardanapos de tecido"
-    ]
-  },
-  {
-    "title": "Quarto e decoração",
-    "items": [
-      "Almofadas decorativas",
-      "Abajur",
-      "Luminária de cabeceira",
-      "Porta-retratos",
-      "Quadros decorativos",
-      "Relógio de parede",
-      "Espelho decorativo",
-      "Manta decorativa",
-      "Organizadores de gaveta",
-      "Cabides",
-      "Cortinas",
-      "Tapete para quarto"
-    ]
-  },
-  {
-    "title": "Banheiro e acessórios",
-    "items": [
-      "Kit de acessórios para banheiro",
-      "Porta-sabonete líquido",
-      "Porta-escovas de dentes",
-      "Lixeira para banheiro",
-      "Cesto de roupas",
-      "Organizador de banheiro",
-      "Dispenser de sabonete",
-      "Prateleira para banheiro",
-      "Suporte para toalhas",
-      "Cortina para box"
-    ]
-  },
-  {
-    "title": "Sala de estar",
-    "items": [
-      "Tapete para sala",
-      "Manta para sofá",
-      "Almofadas para sofá",
-      "Mesa de centro",
-      "Bandeja decorativa",
-      "Vaso decorativo",
-      "Centro de mesa",
-      "Luminária de chão",
-      "Pufes decorativos",
-      "Quadros para sala"
-    ]
-  },
-  {
-    "title": "Sala de jantar",
-    "items": [
-      "Jogo de jantar",
-      "Aparelho de jantar",
-      "Jogo de taças",
-      "Taças de vinho",
-      "Taças de sobremesa",
-      "Travessa para servir",
-      "Saladeira",
-      "Petisqueira",
-      "Sousplat",
-      "Jogo americano",
-      "Porta-guardanapos",
-      "Bandeja para servir"
-    ]
-  },
-  {
-    "title": "Limpeza e organização",
-    "items": [
-      "Kit de vassoura e rodo",
-      "Mop giratório",
-      "Balde",
-      "Pá de lixo",
-      "Varal de chão",
-      "Tábua de passar roupa",
-      "Ferro de passar",
-      "Cesto organizador",
-      "Caixa organizadora",
-      "Lixeira de cozinha",
-      "Kit de panos de limpeza",
-      "Organizador multiuso"
-    ]
-  },
-  {
-    "title": "Lavanderia e área de serviço",
-    "items": [
-      "Cesto de roupas sujas",
-      "Cesto de roupas limpas",
-      "Varal de parede",
-      "Varal de chão",
-      "Pregadores de roupa",
-      "Tábua de passar",
-      "Ferro a vapor",
-      "Balde multiuso",
-      "Organizador de produtos de limpeza",
-      "Cabideiro"
-    ]
-  },
-  {
-    "title": "Móveis e utilidades domésticas",
-    "items": [
-      "Mesa lateral",
-      "Criado-mudo",
-      "Estante organizadora",
-      "Sapateira",
-      "Prateleira",
-      "Banco decorativo",
-      "Organizador de cozinha",
-      "Carrinho multiuso",
-      "Aparador",
-      "Nichos decorativos"
-    ]
-  },
-  {
-    "title": "Acessórios para churrasco",
-    "items": [
-      "Kit churrasco",
-      "Churrasqueira elétrica",
-      "Tábua para churrasco",
-      "Faca para carne",
-      "Garfo trinchante",
-      "Pegador de carne",
-      "Avental de churrasco",
-      "Espetos",
-      "Grelha",
-      "Kit de espetinhos"
-    ]
-  },
-  {
-    "title": "Bar e bebidas",
-    "items": [
-      "Jogo de taças de vinho",
-      "Jogo de copos para whisky",
-      "Kit de copos para drinks",
-      "Coqueteleira",
-      "Balde de gelo",
-      "Abridor de garrafas",
-      "Saca-rolhas",
-      "Jarra de vidro",
-      "Suporte para bebidas",
-      "Kit de acessórios para bar"
-    ]
-  },
-  {
-    "title": "Café da manhã",
-    "items": [
-      "Cafeteira",
-      "Sanduicheira",
-      "Torradeira",
-      "Jogo de xícaras",
-      "Bule de café",
-      "Garrafa térmica",
-      "Açucareiro",
-      "Manteigueira",
-      "Cesta de café da manhã",
-      "Bandeja para café na cama"
-    ]
-  },
-  {
-    "title": "Jantar e momentos especiais",
-    "items": [
-      "Aparelho de fondue",
-      "Petisqueira",
-      "Tábua de frios",
-      "Rechaud",
-      "Jogo de sobremesa",
-      "Travessa especial",
-      "Taças para sobremesa",
-      "Kit de jantar romântico",
-      "Sousplat decorativo",
-      "Aparelho de jantar especial"
-    ]
-  },
-  {
-    "title": "Decoração e iluminação",
-    "items": [
-      "Difusor de aromas",
-      "Aromatizador de ambiente",
-      "Velas decorativas",
-      "Vasos decorativos",
-      "Quadros",
-      "Espelho decorativo",
-      "Relógio de parede",
-      "Luminária",
-      "Abajur",
-      "Escultura decorativa"
-    ]
-  },
-  {
-    "title": "Ferramentas e manutenção da casa",
-    "items": [
-      "Caixa de ferramentas",
-      "Furadeira",
-      "Jogo de chaves de fenda",
-      "Martelo",
-      "Alicate",
-      "Trena",
-      "Kit de parafusos",
-      "Escada doméstica",
-      "Extensão elétrica",
-      "Kit de manutenção doméstica"
-    ]
-  },
-  {
-    "title": "Viagem e lua de mel",
-    "items": [
-      "Mala de viagem",
-      "Kit de necessaires",
-      "Mochila de viagem",
-      "Almofada de pescoço",
-      "Kit de organizadores de mala",
-      "Bolsa de viagem",
-      "Porta-passaporte",
-      "Kit de viagem para casal"
-    ]
-  },
-  {
-    "title": "Presentes românticos para o casal",
-    "items": [
-      "Kit noite romântica",
-      "Jogo de taças para casal",
-      "Bandeja de café da manhã",
-      "Piquenique para dois",
-      "Jogo de fondue",
-      "Álbum de fotos",
-      "Porta-retrato do casal",
-      "Kit de velas aromáticas",
-      "Jantar especial",
-      "Experiência romântica"
-    ]
-  },
-  {
-    "title": "Jardim e área externa",
-    "items": [
-      "Conjunto de cadeiras para varanda",
-      "Mesa dobrável",
-      "Vasos para plantas",
-      "Regador",
-      "Kit de jardinagem",
-      "Mangueira",
-      "Espreguiçadeira",
-      "Rede de descanso",
-      "Lanterna decorativa",
-      "Luminária externa"
-    ]
-  },
-  {
-    "title": "Diversos e outros presentes",
-    "items": [
-      "Relógio de parede",
-      "Ventilador",
-      "Espelho de corpo inteiro",
-      "Purificador de água",
-      "Umidificador de ar",
-      "Máquina de costura",
-      "Cofre doméstico",
-      "Kit de primeiros socorros",
-      "Organizadores diversos",
-      "Presente surpresa para o casal"
-    ]
-  }
-] as const;
 
 export const Route = createFileRoute("/presentes")({
   head: () => ({
@@ -498,42 +172,31 @@ function GiftsPage() {
       <section className="mt-16">
         <SectionTitle eyebrow="Ideias para o nosso lar" title="Mais opções de presentes" />
         <p className="mx-auto mt-5 max-w-2xl text-center text-muted-foreground">
-          Organizamos nossas sugestões por categoria para facilitar a escolha. Abra uma seção para ver os itens.
+          Organizamos nossas sugestões por categoria para facilitar a escolha.
         </p>
         <div className="mx-auto mt-8 max-w-4xl space-y-3">
-          {GIFT_CATEGORIES.map((category, index) => (
-            <details key={category.title} className="paper-card group overflow-hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 marker:content-none">
-                <span className="flex items-center gap-3">
-                  <span className="font-display text-xs tracking-widest text-gold">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="font-serif text-xl text-primary">{category.title}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{category.items.length} itens</span>
-              </summary>
-              <div className="border-t border-border/70 px-5 py-4">
-                <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-                  {category.items.map((item) => (
-                    <li key={item} className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/60 p-2 text-sm text-muted-foreground">
-                      <img
-                        src={`https://loremflickr.com/160/120/${encodeURIComponent(item)}?lock=${index * 100 + category.items.indexOf(item) + 1}`}
-                        alt={item}
-                        loading="lazy"
-                        width={80}
-                        height={60}
-                        onError={(event) => {
-                          const image = event.currentTarget;
-                          image.onerror = null;
-                          image.src = "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=160&h=120&q=80";
-                        }}
-                        className="size-16 shrink-0 rounded-md bg-paper object-cover"
-                      />
-                      <span className="leading-snug">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </details>
-          ))}
+          {GIFT_CATEGORIES.map((category, index) => {
+            const categoryGifts = gifts.filter((gift) => gift.category === category.title);
+            if (!categoryGifts.length) return null;
+            return (
+              <details key={category.title} className="paper-card group overflow-hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 marker:content-none">
+                  <span className="flex items-center gap-3">
+                    <span className="font-display text-xs tracking-widest text-gold">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="font-serif text-xl text-primary">{category.title}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{categoryGifts.length} itens</span>
+                </summary>
+                <div className="border-t border-border/70 p-5">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {categoryGifts.map((gift) => (
+                      <GiftCard key={gift.id} gift={gift} confirmed={progressFor(progress, gift.id)} />
+                    ))}
+                  </div>
+                </div>
+              </details>
+            );
+          })}
         </div>
       </section>
 
