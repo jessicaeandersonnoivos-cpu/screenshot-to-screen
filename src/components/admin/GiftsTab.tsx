@@ -12,13 +12,14 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { GIFT_IMAGES, formatBRL, giftImage, giftStatus, progressQuery, type Gift } from "@/lib/wedding";
+import { GIFT_CATEGORIES, GIFT_IMAGES, formatBRL, giftImage, giftStatus, progressQuery, type Gift } from "@/lib/wedding";
 import { cn } from "@/lib/utils";
 import { StatCard } from "./shared";
 
 type Draft = {
   id?: string;
   title: string;
+  category: string;
   description: string;
   image_key: string | null;
   image_url: string;
@@ -31,6 +32,7 @@ type Draft = {
 
 const empty = (order: number): Draft => ({
   title: "",
+  category: GIFT_CATEGORIES[0].title,
   description: "",
   image_key: "future",
   image_url: "",
@@ -45,6 +47,7 @@ function toDraft(g: Gift): Draft {
   return {
     id: g.id,
     title: g.title,
+    category: g.category ?? 'Outros',
     description: g.description,
     image_key: g.image_key,
     image_url: g.image_url ?? "",
@@ -85,6 +88,7 @@ export function GiftsTab() {
       if (goal !== null && !(goal > 0)) throw new Error("Meta inválida");
       const row = {
         title: d.title.trim(),
+        category: d.category,
         description: d.description.trim(),
         image_key: d.image_url.trim() ? null : d.image_key,
         image_url: d.image_url.trim() || null,
@@ -168,6 +172,7 @@ export function GiftsTab() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-serif text-xl text-primary">{g.title}</p>
+                    <p className="text-xs text-muted-foreground">{g.category ?? "Outros"}</p>
                     <p className="text-xs text-muted-foreground">
                       Sugestão {formatBRL(Number(g.suggested_amount))}
                       {st.goal !== null && ` · Meta ${formatBRL(st.goal)}`}
@@ -231,6 +236,14 @@ export function GiftsTab() {
               <div className="space-y-2">
                 <Label>Nome</Label>
                 <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Categoria</Label>
+                <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  {GIFT_CATEGORIES.map((category) => <option key={category.title} value={category.title}>{category.title}</option>)}
+                  <option value="Presentes especiais">Presentes especiais</option>
+                  <option value="Outros">Outros</option>
+                </select>
               </div>
               <div className="space-y-2">
                 <Label>Descrição carinhosa</Label>
