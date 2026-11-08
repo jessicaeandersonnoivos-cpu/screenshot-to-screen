@@ -163,7 +163,7 @@ function GiftsPage() {
       </p>
 
       <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {gifts.filter((g) => g.category === "Presentes especiais").map((g) => (
+        {gifts.filter((g) => (g.category ?? "Presentes especiais") === "Presentes especiais").map((g) => (
           <GiftCard key={g.id} gift={g} confirmed={progressFor(progress, g.id)} />
         ))}
         <CustomGiftCard />
