@@ -28,6 +28,7 @@ export type Database = {
           status: string
           txid: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           confirmed_at?: string | null
@@ -79,6 +80,7 @@ export type Database = {
           suggested_amount: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -120,6 +122,7 @@ export type Database = {
           party_size: number
           phone: string
         }
+        ComputedFields: never
         Insert: {
           attending: boolean
           companions?: string | null
@@ -149,6 +152,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -188,6 +192,7 @@ export type Database = {
           updated_at: string
           wedding_at: string
         }
+        ComputedFields: never
         Insert: {
           bride_name?: string
           ceremony_address?: string
@@ -243,9 +248,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_exists: { Args: never; Returns: boolean }
+      admin_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
       gift_progress: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           confirmed_count: number
           confirmed_total: number
