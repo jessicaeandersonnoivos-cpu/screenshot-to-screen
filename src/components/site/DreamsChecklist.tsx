@@ -18,8 +18,11 @@ export function DreamsChecklist({
   progress: GiftProgress[];
   onChoose?: (gift: Gift) => void;
 }) {
-  const statuses = gifts.map((g) => giftStatus(g, progressFor(progress, g.id)));
-  const done = statuses.filter((s) => s.completed).length;
+  const items = gifts.map((g) => {
+    const total = progressFor(progress, g.id);
+    return { g, total, st: giftStatus(g, total) };
+  });
+  const done = items.filter((i) => i.st.completed).length;
   const pct = gifts.length ? Math.round((done / gifts.length) * 100) : 0;
 
   return (
@@ -35,10 +38,7 @@ export function DreamsChecklist({
       </div>
       <Progress value={pct} className="mt-4 h-1.5 bg-secondary" />
       <ul className="mt-6 divide-y divide-border/70">
-        {gifts.map((g, i) => {
-          const st = statuses[i];
-          const total = progressFor(progress, g.id);
-          return (
+        {items.map(({ g, total, st }) => (
             <li key={g.id} className="flex items-center gap-3 py-3">
               {st.completed ? (
                 <CheckCircle2 className="size-5 shrink-0 text-success" strokeWidth={1.5} />
@@ -65,8 +65,7 @@ export function DreamsChecklist({
                 </button>
               )}
             </li>
-          );
-        })}
+        ))}
       </ul>
     </div>
   );

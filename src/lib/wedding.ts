@@ -442,7 +442,7 @@ export function formatWeddingTime(iso: string) {
 }
 
 export function formatDateBR(dateOnly: string) {
-  const [y, m, d] = dateOnly.split("-").map(Number);
+  const [y = 2027, m = 3, d = 1] = dateOnly.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(Date.UTC(y, m - 1, d)),
   );

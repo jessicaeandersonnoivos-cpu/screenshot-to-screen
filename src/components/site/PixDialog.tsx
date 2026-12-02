@@ -16,7 +16,7 @@ import { formatBRL, settingsQuery } from "@/lib/wedding";
 import { Ornament } from "./Ornament";
 
 export interface PixRequest {
-  amount?: number;
+  amount?: number | undefined;
   giftId?: string | null;
   giftTitle?: string | null;
   kind: "gift" | "contribution";
@@ -155,12 +155,12 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
                 placeholder="Ex.: 150"
                 className="text-lg"
               />
-              {errors.amount && <p className="text-xs text-destructive">{errors.amount}</p>}
+              {errors["amount"] && <p className="text-xs text-destructive">{errors["amount"]}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="pix-name">Seu nome</Label>
               <Input id="pix-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
-              {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+              {errors["name"] && <p className="text-xs text-destructive">{errors["name"]}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="pix-message">Deixe um recado carinhoso (opcional)</Label>

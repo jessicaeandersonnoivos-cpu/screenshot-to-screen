@@ -64,9 +64,9 @@ function RsvpPage() {
     watch,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
+  } = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { party_size: 1, attending: undefined },
+    defaultValues: { party_size: 1 },
   });
 
   const attending = watch("attending");
@@ -85,7 +85,7 @@ function RsvpPage() {
       toast.error("Não foi possível enviar agora. Tente novamente em instantes.");
       return;
     }
-    setSent({ name: values.full_name.split(" ")[0], attending: isAttending });
+    setSent({ name: values.full_name.split(" ")[0] ?? values.full_name, attending: isAttending });
     reset();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
