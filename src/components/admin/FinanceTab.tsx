@@ -88,18 +88,39 @@ export function FinanceTab() {
     return items.filter((i) => {
       if (filter !== "all" && i.status !== filter) return false;
       if (!q) return true;
-      return [i.guest_name, i.txid, i.gift_title ?? "", i.guest_message ?? ""].some((v) => v.toLowerCase().includes(q));
+      return [
+        i.guest_name,
+        i.guest_email ?? "",
+        i.txid,
+        i.mp_order_id ?? "",
+        i.gift_title ?? "",
+        i.guest_message ?? "",
+      ].some((v) => v.toLowerCase().includes(q));
     });
   }, [items, filter, search]);
 
   const getTable = () => ({
-    headers: ["Data", "Identificação", "Convidado", "Presente", "Tipo", "Valor (R$)", "Status", "Confirmado em", "Recado"],
+    headers: [
+      "Data",
+      "Identificação",
+      "Ordem MP",
+      "Convidado",
+      "E-mail",
+      "Presente",
+      "Forma de pagamento",
+      "Valor (R$)",
+      "Status",
+      "Confirmado em",
+      "Recado",
+    ],
     rows: filtered.map((i) => [
       formatDateTimeBR(i.created_at),
       i.txid,
+      i.mp_order_id ?? "",
       i.guest_name,
+      i.guest_email ?? "",
       i.gift_title ?? "",
-      i.kind === "gift" ? "Presente" : "Contribuição",
+      i.provider === "mercadopago" ? `Mercado Pago (${i.payment_method})` : "PIX direto",
       Number(i.amount),
       STATUS_LABEL[i.status],
       i.confirmed_at ? formatDateTimeBR(i.confirmed_at) : "",
@@ -172,6 +193,7 @@ export function FinanceTab() {
                 <TableHead>Identificação</TableHead>
                 <TableHead>Convidado</TableHead>
                 <TableHead>Presente</TableHead>
+                <TableHead>Pagamento</TableHead>
                 <TableHead className="text-right">Valor</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="print:hidden" />
@@ -181,12 +203,23 @@ export function FinanceTab() {
               {filtered.map((i) => (
                 <TableRow key={i.id}>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDateTimeBR(i.created_at)}</TableCell>
-                  <TableCell className="font-mono text-xs">{i.txid}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    <div>{i.txid}</div>
+                    {i.mp_order_id && <div className="text-[10px] text-muted-foreground">{i.mp_order_id}</div>}
+                  </TableCell>
                   <TableCell>
                     <p className="font-medium">{i.guest_name}</p>
+                    {i.guest_email && <p className="text-xs text-muted-foreground">{i.guest_email}</p>}
                     {i.guest_message && <p className="max-w-64 text-xs italic text-muted-foreground">“{i.guest_message}”</p>}
                   </TableCell>
                   <TableCell className="text-sm">{i.gift_title ?? "–"}</TableCell>
+                  <TableCell className="text-xs">
+                    {i.provider === "mercadopago" ? (
+                      <Badge variant="outline">Mercado Pago</Badge>
+                    ) : (
+                      <Badge variant="secondary">PIX direto</Badge>
+                    )}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-right font-medium">{formatBRL(Number(i.amount))}</TableCell>
                   <TableCell>
                     {i.status === "confirmed" && <Badge className="bg-success text-primary-foreground">Confirmado</Badge>}

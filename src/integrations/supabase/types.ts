@@ -19,12 +19,19 @@ export type Database = {
           amount: number
           confirmed_at: string | null
           created_at: string
+          currency: string
           gift_id: string | null
           gift_title: string | null
+          guest_email: string | null
           guest_message: string | null
           guest_name: string
           id: string
+          idempotency_key: string | null
           kind: string
+          mp_order_id: string | null
+          mp_status: string | null
+          payment_method: string
+          provider: string
           status: string
           txid: string
         }
@@ -33,12 +40,19 @@ export type Database = {
           amount: number
           confirmed_at?: string | null
           created_at?: string
+          currency?: string
           gift_id?: string | null
           gift_title?: string | null
+          guest_email?: string | null
           guest_message?: string | null
           guest_name: string
           id?: string
+          idempotency_key?: string | null
           kind?: string
+          mp_order_id?: string | null
+          mp_status?: string | null
+          payment_method?: string
+          provider?: string
           status?: string
           txid: string
         }
@@ -46,12 +60,19 @@ export type Database = {
           amount?: number
           confirmed_at?: string | null
           created_at?: string
+          currency?: string
           gift_id?: string | null
           gift_title?: string | null
+          guest_email?: string | null
           guest_message?: string | null
           guest_name?: string
           id?: string
+          idempotency_key?: string | null
           kind?: string
+          mp_order_id?: string | null
+          mp_status?: string | null
+          payment_method?: string
+          provider?: string
           status?: string
           txid?: string
         }

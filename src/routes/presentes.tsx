@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, HeartHandshake } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { DreamsChecklist, progressFor } from "@/components/site/DreamsChecklist";
 import { useGifting } from "@/components/site/GiftingProvider";
 import { SectionTitle } from "@/components/site/Ornament";
+import { verifyMercadoPagoOrder } from "@/lib/mercadopago.functions";
 import {
   formatBRL,
   giftImage,
@@ -99,9 +102,15 @@ function GiftCard({ gift, confirmed }: { gift: Gift; confirmed: number }) {
           </div>
           <Button variant="elegant" size="xl" className="w-full" onClick={() => {
             setDetailsOpen(false);
-            openPix({ amount: Number(gift.suggested_amount), giftId: gift.id, giftTitle: gift.title, kind: "gift" });
+            openPix({
+              amount: Number(gift.suggested_amount),
+              giftId: gift.id,
+              giftTitle: gift.title,
+              giftImage: giftImage(gift),
+              kind: "gift",
+            });
           }}>
-            Presentear com PIX
+            Presentear
           </Button>
         </DialogContent>
       </Dialog>
@@ -154,6 +163,30 @@ function GiftsPage() {
   const { data: gifts } = useSuspenseQuery(giftsQuery);
   const { data: progress } = useSuspenseQuery(progressQuery);
   const { openPix } = useGifting();
+  const queryClient = useQueryClient();
+  const verifyOrderFn = useServerFn(verifyMercadoPagoOrder);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref");
+    if (params.get("mp_return") !== "1" || !ref) return;
+
+    verifyOrderFn({ data: { ref } })
+      .then((res) => {
+        if (!res.found) return;
+        if (res.status === "confirmed") {
+          toast.success("Pagamento confirmado com sucesso! Muito obrigado pelo carinho 💚");
+          queryClient.invalidateQueries({ queryKey: ["gift-progress"] });
+        } else if (res.status === "cancelled") {
+          toast.error("O pagamento não foi concluído. Você pode tentar novamente quando desejar.");
+        } else {
+          toast.info("Recebemos o seu pedido! Assim que o Mercado Pago confirmar o pagamento, ele será atualizado automaticamente.");
+        }
+      })
+      .catch(() => {
+        toast.info("Recebemos o seu retorno. A confirmação será atualizada automaticamente pelo Mercado Pago.");
+      });
+  }, [verifyOrderFn, queryClient]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-16">
@@ -205,7 +238,13 @@ function GiftsPage() {
           gifts={gifts}
           progress={progress}
           onChoose={(g) =>
-            openPix({ amount: Number(g.suggested_amount), giftId: g.id, giftTitle: g.title, kind: "gift" })
+            openPix({
+              amount: Number(g.suggested_amount),
+              giftId: g.id,
+              giftTitle: g.title,
+              giftImage: giftImage(g),
+              kind: "gift",
+            })
           }
         />
       </div>

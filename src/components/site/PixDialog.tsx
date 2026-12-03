@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
-import { Check, Copy, Heart, Loader2 } from "lucide-react";
+import { Check, Copy, CreditCard, Heart, Loader2, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { createMercadoPagoOrder } from "@/lib/mercadopago.functions";
 import { buildPixPayload, generateTxid } from "@/lib/pix";
 import { formatBRL, settingsQuery } from "@/lib/wedding";
 import { Ornament } from "./Ornament";
@@ -19,11 +21,13 @@ export interface PixRequest {
   amount?: number | undefined;
   giftId?: string | null;
   giftTitle?: string | null;
+  giftImage?: string | null;
   kind: "gift" | "contribution";
 }
 
 const detailsSchema = z.object({
   name: z.string().trim().min(2, "Conte-nos o seu nome").max(120),
+  email: z.string().trim().email("Informe um e-mail válido").max(160),
   message: z.string().trim().max(600).optional(),
   amount: z.number({ invalid_type_error: "Informe um valor" }).min(1, "Valor mínimo de R$ 1,00").max(100000),
 });
@@ -58,14 +62,17 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 export function PixDialog({ request, onClose }: { request: PixRequest | null; onClose: () => void }) {
   const { data: settings } = useQuery(settingsQuery);
+  const createOrderFn = useServerFn(createMercadoPagoOrder);
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [amountText, setAmountText] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [txid, setTxid] = useState("");
   const [qr, setQr] = useState("");
   const [saving, setSaving] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     if (request) {
@@ -74,10 +81,12 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
       setErrors({});
       setTxid("");
       setQr("");
+      setRedirecting(false);
     }
   }, [request]);
 
   const amount = Number(amountText.replace(",", "."));
+  const isCatalogGift = Boolean(request?.giftId);
 
   const payload = useMemo(() => {
     if (!settings || !txid) return "";
@@ -99,7 +108,12 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
   }, [payload]);
 
   function goToPayment() {
-    const parsed = detailsSchema.safeParse({ name, message: message || undefined, amount: Number.isFinite(amount) ? amount : NaN });
+    const parsed = detailsSchema.safeParse({
+      name,
+      email,
+      message: message || undefined,
+      amount: Number.isFinite(amount) ? amount : NaN,
+    });
     if (!parsed.success) {
       const e: Record<string, string> = {};
       for (const issue of parsed.error.issues) e[String(issue.path[0])] = issue.message;
@@ -111,6 +125,41 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
     setStep("pay");
   }
 
+  async function goToMercadoPago() {
+    if (!request) return;
+    const parsed = detailsSchema.safeParse({
+      name,
+      email,
+      message: message || undefined,
+      amount: Number.isFinite(amount) ? amount : NaN,
+    });
+    if (!parsed.success) {
+      const e: Record<string, string> = {};
+      for (const issue of parsed.error.issues) e[String(issue.path[0])] = issue.message;
+      setErrors(e);
+      return;
+    }
+    setErrors({});
+    setRedirecting(true);
+    try {
+      const res = await createOrderFn({
+        data: {
+          giftId: request.giftId ?? null,
+          customAmount: isCatalogGift ? undefined : parsed.data.amount,
+          kind: request.kind,
+          guestName: parsed.data.name,
+          guestEmail: parsed.data.email,
+          guestMessage: parsed.data.message,
+          clientOrigin: window.location.origin,
+        },
+      });
+      window.location.href = res.checkoutUrl;
+    } catch (err) {
+      setRedirecting(false);
+      toast.error(err instanceof Error ? err.message : "Não foi possível iniciar o pagamento agora.");
+    }
+  }
+
   async function confirmSent() {
     if (!request) return;
     setSaving(true);
@@ -120,8 +169,11 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
       gift_title: request.giftTitle ?? null,
       kind: request.kind,
       guest_name: name.trim(),
+      guest_email: email.trim() || null,
       guest_message: message.trim() || null,
       amount,
+      provider: "pix_manual",
+      payment_method: "pix_manual",
     });
     setSaving(false);
     if (error) {
@@ -136,31 +188,57 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-2xl border-gold-soft bg-card sm:rounded-2xl">
         {step === "details" && (
           <div className="space-y-5">
+            {request?.giftImage && (
+              <img
+                src={request.giftImage}
+                alt={request.giftTitle ?? "Presente"}
+                className="h-40 w-full rounded-xl object-cover"
+              />
+            )}
             <div className="text-center">
               <p className="font-script text-3xl text-gold">Com amor</p>
               <DialogTitle className="font-serif text-2xl font-medium text-primary">
                 {request?.giftTitle ?? "Contribuição simbólica"}
               </DialogTitle>
               <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                O pagamento é feito via PIX, direto para os noivos.
+                Pague com segurança via Mercado Pago (PIX, cartão de crédito ou boleto).
               </DialogDescription>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pix-amount">Valor (R$)</Label>
-              <Input
-                id="pix-amount"
-                inputMode="decimal"
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value.replace(/[^0-9.,]/g, ""))}
-                placeholder="Ex.: 150"
-                className="text-lg"
-              />
-              {errors["amount"] && <p className="text-xs text-destructive">{errors["amount"]}</p>}
-            </div>
+            {isCatalogGift && request?.amount ? (
+              <div className="flex items-center justify-between rounded-xl bg-secondary/60 px-4 py-3">
+                <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Valor do presente</span>
+                <strong className="font-display text-xl text-primary">{formatBRL(request.amount)}</strong>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="pix-amount">Valor (R$)</Label>
+                <Input
+                  id="pix-amount"
+                  inputMode="decimal"
+                  value={amountText}
+                  onChange={(e) => setAmountText(e.target.value.replace(/[^0-9.,]/g, ""))}
+                  placeholder="Ex.: 150"
+                  className="text-lg"
+                />
+                {errors["amount"] && <p className="text-xs text-destructive">{errors["amount"]}</p>}
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="pix-name">Seu nome</Label>
               <Input id="pix-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
               {errors["name"] && <p className="text-xs text-destructive">{errors["name"]}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pix-email">Seu e-mail</Label>
+              <Input
+                id="pix-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="voce@exemplo.com"
+                maxLength={160}
+              />
+              {errors["email"] && <p className="text-xs text-destructive">{errors["email"]}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="pix-message">Deixe um recado carinhoso (opcional)</Label>
@@ -172,9 +250,28 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
                 rows={3}
               />
             </div>
-            <Button variant="elegant" size="xl" className="w-full" onClick={goToPayment}>
-              Gerar PIX
-            </Button>
+            <div className="space-y-2.5">
+              <Button
+                variant="elegant"
+                size="xl"
+                className="w-full"
+                onClick={goToMercadoPago}
+                disabled={redirecting}
+              >
+                {redirecting ? <Loader2 className="animate-spin" /> : <CreditCard />}
+                {redirecting ? "Redirecionando..." : "Continuar para pagamento"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs text-muted-foreground"
+                onClick={goToPayment}
+                disabled={redirecting}
+              >
+                <QrCode className="size-3.5" /> Ou pagar via PIX direto
+              </Button>
+            </div>
           </div>
         )}
 
