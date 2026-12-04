@@ -197,7 +197,7 @@ export function verifyWebhookSignature(params: {
 export async function syncMpOrderToContribution(orderId: string): Promise<{
   synced: boolean;
   status: "pending" | "confirmed" | "cancelled";
-  mpStatus?: string;
+  mpStatus?: string | undefined;
 }> {
   const order = await fetchMpOrder(orderId);
   if (!order) {
