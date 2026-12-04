@@ -44,7 +44,7 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
     }
 
     const txid = generateTxid("MP");
-    const idempotencyKey = `order-${txid}-1`;
+    const idempotencyKey = crypto.randomUUID();
 
     const { data: inserted, error: insertErr } = await supabaseAdmin
       .from("contributions")
