@@ -169,12 +169,8 @@ export function verifyWebhookSignature(params: {
   xRequestId: string | null;
   dataId: string | null;
 }): boolean {
-  const secret = process.env["MERCADO_PAGO_WEBHOOK_SECRET"];
-  if (!secret) {
-    // No webhook secret configured; rely on direct GET /v1/orders/{id} verification against Mercado Pago API.
-    return true;
-  }
-  if (!params.xSignature || !params.xRequestId || !params.dataId) {
+  const secret = process.env["MERCADO_PAGO_WEBHOOK_SECRET"]?.trim();
+  if (!secret || !params.xSignature || !params.xRequestId || !params.dataId) {
     return false;
   }
 
@@ -186,13 +182,13 @@ export function verifyWebhookSignature(params: {
   );
   const ts = parts["ts"];
   const v1 = parts["v1"];
-  if (!ts || !v1) return false;
+  if (!ts || !/^\d+$/.test(ts) || !v1 || !/^[a-fA-F0-9]{64}$/.test(v1)) return false;
 
-  const manifest = `id:${params.dataId};request-id:${params.xRequestId};ts:${ts};`;
+  const manifest = `id:${params.dataId.toLowerCase()};request-id:${params.xRequestId};ts:${ts};`;
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
 
-  const a = Buffer.from(v1, "utf8");
-  const b = Buffer.from(expected, "utf8");
+  const a = Buffer.from(v1, "hex");
+  const b = Buffer.from(expected, "hex");
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
