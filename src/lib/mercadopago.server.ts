@@ -102,7 +102,6 @@ export async function createMpOrder(params: {
         auto_return: "approved",
       },
     },
-    notification_url: resolveNotificationUrl(),
   };
 
   const res = await fetch(`${MP_API_BASE}/v1/orders`, {
