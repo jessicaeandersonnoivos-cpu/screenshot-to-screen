@@ -31,11 +31,7 @@ export const Route = createFileRoute("/api/public/mercadopago-webhook")({
           }
 
           const type = url.searchParams.get("type") ?? parsedBody.type ?? url.searchParams.get("topic") ?? parsedBody.topic ?? "";
-          const dataIdRaw =
-            url.searchParams.get("data.id") ??
-            url.searchParams.get("id") ??
-            (parsedBody.data?.id !== undefined ? String(parsedBody.data.id) : null) ??
-            (parsedBody.id !== undefined ? String(parsedBody.id) : null);
+          const dataIdRaw = url.searchParams.get("data.id");
 
           const { verifyWebhookSignature, syncMpOrderToContribution } = await import(
             "@/lib/mercadopago.server"
@@ -53,7 +49,7 @@ export const Route = createFileRoute("/api/public/mercadopago-webhook")({
 
           // Only process order notifications; acknowledge other topics cleanly with 200
           const normalizedType = type.toLowerCase();
-          if (!dataIdRaw || (!normalizedType.includes("order") && normalizedType !== "payment")) {
+          if (!dataIdRaw || (normalizedType !== "order" && normalizedType !== "orders")) {
             return Response.json({ received: true, ignored: true });
           }
 
