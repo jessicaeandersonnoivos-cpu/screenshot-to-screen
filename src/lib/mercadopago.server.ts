@@ -45,6 +45,7 @@ export interface MpOrderResponse {
   status_detail?: string;
   external_reference?: string;
   total_amount?: string | number;
+  total_paid_amount?: string | number;
   currency?: string;
   checkout_url?: string;
   integration_data?: {
@@ -56,6 +57,7 @@ export interface MpOrderResponse {
       status?: string;
       status_detail?: string;
       amount?: string | number;
+      paid_amount?: string | number;
       payment_method?: {
         id?: string;
         type?: string;
@@ -213,91 +215,69 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
     .eq("txid", externalRef)
     .maybeSingle();
 
-  if (findErr || !contribution) {
+  if (findErr) throw findErr;
+  if (!contribution || order.id !== orderId.trim() || contribution.mp_order_id !== order.id) {
     return { synced: false, status: "pending" };
   }
 
-  // Already finalized: prevent duplicate confirmations
-  if (contribution.status === "confirmed") {
-    return { synced: true, status: "confirmed", mpStatus: order.status ?? "processed" };
-  }
-
-  const mpAmount = Number(order.total_amount ?? 0);
-  const expectedAmount = Number(contribution.amount);
-  const amountMatches = Math.abs(mpAmount - expectedAmount) < 0.01;
-  const currencyMatches = !order.currency || order.currency.toUpperCase() === (contribution.currency || "BRL").toUpperCase();
-
-  const firstPayment = order.transactions?.payments?.[0];
-  const paymentMethod =
-    firstPayment?.payment_method?.type ??
-    firstPayment?.payment_method?.id ??
-    "mercadopago";
-
   const orderStatus = (order.status ?? "").toLowerCase();
-  const paymentStatus = (firstPayment?.status ?? "").toLowerCase();
+  const payments = order.transactions?.payments ?? [];
+  const approved = payments.filter(p =>
+    ["processed", "approved", "accredited"].includes((p.status ?? "").toLowerCase()) &&
+    !["refunded", "charged_back", "partially_refunded"].includes((p.status_detail ?? "").toLowerCase())
+  );
+  const cents = (value: unknown): number => {
+    if (typeof value !== "number" && typeof value !== "string") return NaN;
+    if (typeof value === "string" && !/^\d+(\.\d{1,2})?$/.test(value)) return NaN;
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN;
+  };
+  const expected = cents(contribution.amount);
+  const paid = approved.reduce((sum, p) => sum + cents(p.paid_amount), 0);
+  const reportedPaid = order.total_paid_amount == null ? paid : cents(order.total_paid_amount);
+  const currencyMatches = (contribution.currency || "BRL").toUpperCase() === "BRL" &&
+    (!order.currency || order.currency.toUpperCase() === "BRL");
+  const isPaid = expected > 0 && cents(order.total_amount) === expected &&
+    paid === expected && reportedPaid === expected && currencyMatches &&
+    approved.length > 0 && ["processed", "paid"].includes(orderStatus) &&
+    (order.status_detail ?? "").toLowerCase() === "accredited";
 
-  const isPaid =
-    amountMatches &&
-    currencyMatches &&
-    (orderStatus === "processed" ||
-      orderStatus === "paid" ||
-      paymentStatus === "processed" ||
-      paymentStatus === "approved" ||
-      paymentStatus === "accredited");
-
-  const isCancelled =
-    orderStatus === "canceled" ||
-    orderStatus === "cancelled" ||
-    orderStatus === "failed" ||
-    orderStatus === "expired" ||
-    orderStatus === "refunded" ||
-    paymentStatus === "rejected" ||
-    paymentStatus === "cancelled" ||
-    paymentStatus === "failed";
-
-  if (isPaid) {
-    const { error: updErr } = await supabaseAdmin
-      .from("contributions")
-      .update({
-        status: "confirmed",
-        confirmed_at: new Date().toISOString(),
-        mp_order_id: order.id,
-        mp_status: order.status ?? paymentStatus ?? "processed",
-        payment_method: paymentMethod,
-      })
-      .eq("id", contribution.id)
-      .eq("status", "pending");
-
-    if (updErr) throw updErr;
-    return { synced: true, status: "confirmed", mpStatus: order.status ?? "processed" };
+  if (contribution.status === "confirmed") {
+    return { synced: true, status: "confirmed", mpStatus: order.status };
   }
 
-  if (isCancelled) {
-    const { error: updErr } = await supabaseAdmin
-      .from("contributions")
-      .update({
-        status: "cancelled",
-        mp_order_id: order.id,
-        mp_status: order.status ?? paymentStatus ?? "cancelled",
-        payment_method: paymentMethod,
-      })
-      .eq("id", contribution.id)
-      .eq("status", "pending");
-
-    if (updErr) throw updErr;
-    return { synced: true, status: "cancelled", mpStatus: order.status ?? "cancelled" };
-  }
-
-  // Still pending: keep updated metadata
-  await supabaseAdmin
+  const payment = approved[0] ?? payments[payments.length - 1];
+  const paymentMethod = payment?.payment_method?.type ?? payment?.payment_method?.id ?? "mercadopago";
+  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus);
+  const nextStatus = isPaid ? "confirmed" : isCancelled ? "cancelled" : "pending";
+  // Do not overwrite a concurrent confirmation or a different order.
+  const { data: updated, error: updErr } = await supabaseAdmin
     .from("contributions")
     .update({
-      mp_order_id: order.id,
+      status: nextStatus,
+      ...(isPaid ? { confirmed_at: new Date().toISOString() } : {}),
       mp_status: order.status ?? "pending",
       payment_method: paymentMethod,
     })
     .eq("id", contribution.id)
-    .eq("status", "pending");
+    .eq("mp_order_id", order.id)
+    .in("status", ["pending", "cancelled"])
+    .select("status")
+    .maybeSingle();
 
-  return { synced: true, status: "pending", mpStatus: order.status ?? "pending" };
+  if (updErr) throw updErr;
+  if (updated?.status === nextStatus) {
+    return { synced: true, status: nextStatus, mpStatus: order.status };
+  }
+  const { data: current, error: readErr } = await supabaseAdmin
+    .from("contributions")
+    .select("status")
+    .eq("id", contribution.id)
+    .eq("mp_order_id", order.id)
+    .maybeSingle();
+  if (readErr) throw readErr;
+  if (current?.status === "confirmed") {
+    return { synced: true, status: "confirmed", mpStatus: order.status };
+  }
+  throw new Error("Mercado Pago: contribution update not applied");
 }
