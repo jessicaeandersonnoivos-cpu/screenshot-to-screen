@@ -9,7 +9,7 @@ const PROD_WEBHOOK_URL =
   "https://project--1b8a16ea-1753-4cb4-bbc4-561c0a36fefc.lovable.app/api/public/mercadopago-webhook";
 
 function getAccessToken(): string {
-  const token = process.env["MERCADO_PAGO_ACCESS_TOKEN"];
+  const token = process.env["MERCADO_PAGO_ACCESS_TOKEN"]?.trim();
   if (!token) {
     throw new Error("Credencial MERCADO_PAGO_ACCESS_TOKEN não configurada no servidor.");
   }
@@ -96,11 +96,9 @@ export async function createMpOrder(params: {
     ],
     config: {
       online: {
-        back_urls: {
-          success: `${returnBase}&outcome=success`,
-          pending: `${returnBase}&outcome=pending`,
-          failure: `${returnBase}&outcome=failure`,
-        },
+        success_url: `${returnBase}&outcome=success`,
+        pending_url: `${returnBase}&outcome=pending`,
+        failure_url: `${returnBase}&outcome=failure`,
         auto_return: "approved",
       },
     },
@@ -120,7 +118,13 @@ export async function createMpOrder(params: {
   if (!res.ok) {
     const errText = await res.text();
     console.error(`Mercado Pago POST /v1/orders failed [${res.status}]:`, errText);
-    throw new Error(`Não foi possível iniciar o pagamento no Mercado Pago (erro ${res.status}).`);
+    let diagnostic = "";
+    try {
+      const parsed = JSON.parse(errText);
+      const code = parsed.code ?? parsed.error ?? parsed.errors?.[0]?.code;
+      if (typeof code === "string" && /^[a-zA-Z0-9_.-]{1,100}$/.test(code)) diagnostic = `; código ${code}`;
+    } catch { /* keep generic error */ }
+    throw new Error(`Não foi possível iniciar o pagamento no Mercado Pago (erro ${res.status}${diagnostic}).`);
   }
 
   const data = (await res.json()) as MpOrderResponse;
