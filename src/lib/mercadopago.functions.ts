@@ -10,6 +10,7 @@ const createOrderInput = z.object({
   guestEmail: z.string().trim().email("Informe um e-mail válido").max(160),
   guestMessage: z.string().trim().max(600).optional(),
   clientOrigin: z.string().optional(),
+  intentId: z.string().uuid().optional(),
 });
 
 export const createMercadoPagoOrder = createServerFn({ method: "POST" })
@@ -44,9 +45,9 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
     }
 
     const txid = generateTxid("MP");
-    const idempotencyKey = crypto.randomUUID();
+    const idempotencyKey = data.intentId ?? crypto.randomUUID();
 
-    const { data: inserted, error: insertErr } = await supabaseAdmin
+    const { data: created, error: insertErr } = await supabaseAdmin
       .from("contributions")
       .insert({
         txid,
@@ -66,7 +67,20 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
       .select("id, txid")
       .single();
 
-    if (insertErr || !inserted) {
+    let inserted = created;
+    if (insertErr?.code === "23505") {
+      const { data: existing, error } = await supabaseAdmin.from("contributions")
+        .select("id, txid, gift_id, kind, guest_name, guest_email, guest_message, amount, status, provider")
+        .eq("idempotency_key", idempotencyKey).maybeSingle();
+      if (error || !existing || existing.provider !== "mercadopago" || existing.status !== "pending" ||
+          existing.gift_id !== giftId || existing.kind !== data.kind || Number(existing.amount) !== amount ||
+          existing.guest_name !== data.guestName || existing.guest_email !== data.guestEmail ||
+          existing.guest_message !== (data.guestMessage || null)) {
+        throw new Error("Esta intenção de pagamento não pode ser reutilizada.");
+      }
+      inserted = { id: existing.id, txid: existing.txid };
+    }
+    if (!inserted) {
       console.error("Failed to insert pending contribution:", insertErr);
       throw new Error("Não foi possível registrar a intenção de pagamento. Tente novamente.");
     }
@@ -74,7 +88,7 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
     try {
       const returnOrigin = resolveReturnOrigin(data.clientOrigin);
       const mpResult = await createMpOrder({
-        externalReference: txid,
+        externalReference: inserted.txid,
         idempotencyKey,
         title: giftTitle,
         amount,
@@ -99,16 +113,12 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
       }
 
       return {
-        txid,
+        txid: inserted.txid,
         orderId: mpResult.orderId,
         checkoutUrl: mpResult.checkoutUrl,
       };
     } catch (err) {
-      await supabaseAdmin
-        .from("contributions")
-        .update({ status: "cancelled", mp_status: "creation_failed" })
-        .eq("id", inserted.id)
-        .eq("status", "pending");
+      // Keep the intention pending so an ambiguous network failure can be retried with the same key.
       throw err;
     }
   });
