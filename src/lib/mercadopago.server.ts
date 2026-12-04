@@ -99,7 +99,6 @@ export async function createMpOrder(params: {
         success_url: `${returnBase}&outcome=success`,
         pending_url: `${returnBase}&outcome=pending`,
         failure_url: `${returnBase}&outcome=failure`,
-        auto_return: "approved",
       },
     },
   };
