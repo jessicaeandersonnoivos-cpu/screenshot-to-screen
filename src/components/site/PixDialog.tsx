@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
@@ -73,6 +73,8 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
   const [qr, setQr] = useState("");
   const [saving, setSaving] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const checkoutLock = useRef(false);
+  const intent = useRef<{ fingerprint: string; id: string } | null>(null);
 
   useEffect(() => {
     if (request) {
@@ -126,7 +128,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
   }
 
   async function goToMercadoPago() {
-    if (!request) return;
+    if (!request || checkoutLock.current) return;
     const parsed = detailsSchema.safeParse({
       name,
       email,
@@ -140,8 +142,13 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
       return;
     }
     setErrors({});
+    checkoutLock.current = true;
     setRedirecting(true);
     try {
+      const fingerprint = JSON.stringify([request.giftId ?? null, request.kind, parsed.data]);
+      if (intent.current?.fingerprint !== fingerprint) {
+        intent.current = { fingerprint, id: crypto.randomUUID() };
+      }
       const res = await createOrderFn({
         data: {
           giftId: request.giftId ?? null,
@@ -151,10 +158,12 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
           guestEmail: parsed.data.email,
           guestMessage: parsed.data.message,
           clientOrigin: window.location.origin,
+          intentId: intent.current.id,
         },
       });
       window.location.href = res.checkoutUrl;
     } catch (err) {
+      checkoutLock.current = false;
       setRedirecting(false);
       toast.error(err instanceof Error ? err.message : "Não foi possível iniciar o pagamento agora.");
     }
@@ -184,7 +193,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
   }
 
   return (
-    <Dialog open={!!request} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!request} onOpenChange={(o) => !o && !checkoutLock.current && onClose()}>
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-2xl border-gold-soft bg-card sm:rounded-2xl">
         {step === "details" && (
           <div className="space-y-5">
