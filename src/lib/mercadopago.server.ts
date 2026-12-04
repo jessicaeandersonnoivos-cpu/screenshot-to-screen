@@ -243,26 +243,28 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
     approved.length > 0 && ["processed", "paid"].includes(orderStatus) &&
     (order.status_detail ?? "").toLowerCase() === "accredited";
 
-  if (contribution.status === "confirmed") {
+  const reversalStates = ["refunded", "charged_back", "partially_refunded", "chargeback"];
+  const isReversed = [orderStatus, (order.status_detail ?? "").toLowerCase()].some(s => reversalStates.includes(s)) || payments.some(p => [p.status, p.status_detail].some(s => reversalStates.includes((s ?? "").toLowerCase())));
+  if (contribution.status === "confirmed" && !isReversed) {
     return { synced: true, status: "confirmed", mpStatus: order.status };
   }
 
   const payment = approved[0] ?? payments[payments.length - 1];
   const paymentMethod = payment?.payment_method?.type ?? payment?.payment_method?.id ?? "mercadopago";
   const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus);
-  const nextStatus = isPaid ? "confirmed" : isCancelled ? "cancelled" : "pending";
+  const nextStatus = isReversed ? "cancelled" : isPaid ? "confirmed" : isCancelled ? "cancelled" : "pending";
   // Do not overwrite a concurrent confirmation or a different order.
   const { data: updated, error: updErr } = await supabaseAdmin
     .from("contributions")
     .update({
       status: nextStatus,
-      ...(isPaid ? { confirmed_at: new Date().toISOString() } : {}),
-      mp_status: order.status ?? "pending",
+      ...(nextStatus === "confirmed" ? { confirmed_at: new Date().toISOString() } : {}),
+      mp_status: isReversed ? "reversal_detected" : order.status ?? "pending",
       payment_method: paymentMethod,
     })
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
-    .in("status", ["pending", "cancelled"])
+    .in("status", isReversed ? ["pending", "cancelled", "confirmed"] : ["pending", "cancelled"])
     .select("status")
     .maybeSingle();
 
