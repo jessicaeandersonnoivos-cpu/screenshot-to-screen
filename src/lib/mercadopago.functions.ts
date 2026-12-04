@@ -83,13 +83,20 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
         returnOrigin,
       });
 
-      await supabaseAdmin
+      const { data: linked, error: linkErr } = await supabaseAdmin
         .from("contributions")
         .update({
           mp_order_id: mpResult.orderId,
           mp_status: mpResult.rawStatus,
         })
-        .eq("id", inserted.id);
+        .eq("id", inserted.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+
+      if (linkErr || !linked) {
+        throw new Error("Não foi possível vincular a ordem à contribuição. O checkout não foi disponibilizado.");
+      }
 
       return {
         txid,
@@ -100,7 +107,8 @@ export const createMercadoPagoOrder = createServerFn({ method: "POST" })
       await supabaseAdmin
         .from("contributions")
         .update({ status: "cancelled", mp_status: "creation_failed" })
-        .eq("id", inserted.id);
+        .eq("id", inserted.id)
+        .eq("status", "pending");
       throw err;
     }
   });
