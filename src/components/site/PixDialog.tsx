@@ -79,6 +79,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
   const [saving, setSaving] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const checkoutLock = useRef(false);
+  const transparentLock = useRef(false);
   const intent = useRef<{ fingerprint: string; id: string } | null>(null);
 
   useEffect(() => {
@@ -203,7 +204,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
   }
 
   return (
-    <Dialog open={!!request} onOpenChange={(o) => !o && !checkoutLock.current && onClose()}>
+    <Dialog open={!!request} onOpenChange={(o) => !o && !checkoutLock.current && !transparentLock.current && onClose()}>
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-2xl border-gold-soft bg-card sm:rounded-2xl">
         {step === "details" && (
           <div className="space-y-5">
@@ -298,7 +299,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
           <div className="space-y-4">
             <DialogTitle>Pagamento do presente</DialogTitle>
             <DialogDescription>Escolha PIX ou cartão de crédito.</DialogDescription>
-            <TransparentPayment details={transparentDetails} amount={amount} publicKey={transparentConfig.publicKey}/>
+            <TransparentPayment details={transparentDetails} amount={amount} publicKey={transparentConfig.publicKey} onBusyChange={(busy) => { transparentLock.current = busy; }}/>
           </div>
         )}
 
