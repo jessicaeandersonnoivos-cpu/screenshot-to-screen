@@ -1,3 +1,4 @@
+import { WebhookSignatureValidator, InvalidWebhookSignatureError } from "mercadopago";
 import { createHmac, timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
@@ -195,6 +196,19 @@ export function verifyWebhookSignature(params: {
   const ts = parts["ts"];
   const v1 = parts["v1"];
   if (!ts || !/^\d+$/.test(ts) || !v1 || !/^[a-fA-F0-9]{64}$/.test(v1)) return reject("malformed_signature");
+
+  if (params.transparent) {
+    try {
+      WebhookSignatureValidator.validate({
+        secret, dataId: params.dataId, xRequestId: params.xRequestId,
+        xSignature: params.xSignature,
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof InvalidWebhookSignatureError) return reject("sdk_signature_rejected");
+      return reject("sdk_validation_error");
+    }
+  }
 
   const manifest = `id:${params.dataId.toLowerCase()};request-id:${params.xRequestId};ts:${ts};`;
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
