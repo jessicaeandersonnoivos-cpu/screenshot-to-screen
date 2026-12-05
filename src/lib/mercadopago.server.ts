@@ -217,7 +217,7 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
 
   const { data: contribution, error: findErr } = await supabaseAdmin
     .from("contributions")
-    .select("id, txid, amount, currency, status, mp_order_id, payment_method, provider")
+    .select("id, txid, amount, currency, status, mp_order_id, payment_method, provider, mp_status")
     .eq("txid", externalRef)
     .maybeSingle();
 
@@ -252,6 +252,9 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
 
   const reversalStates = ["refunded", "charged_back", "partially_refunded", "chargeback"];
   const isReversed = [orderStatus, (order.status_detail ?? "").toLowerCase()].some(s => reversalStates.includes(s)) || payments.some(p => [p.status, p.status_detail].some(s => reversalStates.includes((s ?? "").toLowerCase())));
+  if (contribution.mp_status === "reversal_detected" && !isReversed) {
+    return { synced: true, status: "cancelled", mpStatus: order.status };
+  }
   if (contribution.status === "confirmed" && !isReversed) {
     return { synced: true, status: "confirmed", mpStatus: order.status };
   }
@@ -271,7 +274,8 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
     })
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
-    .in("status", isReversed ? ["pending", "cancelled", "confirmed"] : ["pending", "cancelled"])
+    .eq("status", contribution.status)
+    .filter("mp_status", contribution.mp_status == null ? "is" : "eq", contribution.mp_status == null ? null : contribution.mp_status)
     .select("status")
     .maybeSingle();
 
@@ -281,12 +285,15 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
   }
   const { data: current, error: readErr } = await supabaseAdmin
     .from("contributions")
-    .select("status")
+    .select("status, mp_status")
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
     .maybeSingle();
   if (readErr) throw readErr;
-  if (current?.status === "confirmed") {
+  if (current?.mp_status === "reversal_detected") {
+    return { synced: true, status: "cancelled", mpStatus: order.status };
+  }
+  if (current?.status === "confirmed" && !isReversed) {
     return { synced: true, status: "confirmed", mpStatus: order.status };
   }
   throw new Error("Mercado Pago: contribution update not applied");
