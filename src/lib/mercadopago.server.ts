@@ -177,9 +177,14 @@ export function verifyWebhookSignature(params: {
   transparent?: boolean;
 }): boolean {
   const secret = process.env[params.transparent ? "MERCADO_PAGO_TRANSPARENT_WEBHOOK_SECRET" : "MERCADO_PAGO_WEBHOOK_SECRET"]?.trim();
-  if (!secret || !params.xSignature || !params.xRequestId || !params.dataId) {
+  const reject = (reason: string): false => {
+    console.warn("MP webhook authentication rejected", { integration: params.transparent ? "transparent" : "pro", reason });
     return false;
-  }
+  };
+  if (!secret) return reject("missing_secret");
+  if (!params.xSignature) return reject("missing_signature_header");
+  if (!params.xRequestId) return reject("missing_request_id_header");
+  if (!params.dataId) return reject("missing_data_id_query");
 
   const parts = Object.fromEntries(
     params.xSignature.split(",").map((part) => {
@@ -189,15 +194,15 @@ export function verifyWebhookSignature(params: {
   );
   const ts = parts["ts"];
   const v1 = parts["v1"];
-  if (!ts || !/^\d+$/.test(ts) || !v1 || !/^[a-fA-F0-9]{64}$/.test(v1)) return false;
+  if (!ts || !/^\d+$/.test(ts) || !v1 || !/^[a-fA-F0-9]{64}$/.test(v1)) return reject("malformed_signature");
 
   const manifest = `id:${params.dataId.toLowerCase()};request-id:${params.xRequestId};ts:${ts};`;
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
 
   const a = Buffer.from(v1, "hex");
   const b = Buffer.from(expected, "hex");
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  if (a.length !== b.length) return reject("signature_length_mismatch");
+  return timingSafeEqual(a, b) || reject("signature_mismatch");
 }
 
 export async function syncMpOrderToContribution(orderId: string, transparent = false): Promise<{
