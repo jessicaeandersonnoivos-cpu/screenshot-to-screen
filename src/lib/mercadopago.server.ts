@@ -200,7 +200,7 @@ export function verifyWebhookSignature(params: {
   if (params.transparent) {
     try {
       WebhookSignatureValidator.validate({
-        secret, dataId: params.dataId, xRequestId: params.xRequestId,
+        secret, dataId: params.dataId.toLowerCase(), xRequestId: params.xRequestId,
         xSignature: params.xSignature,
       });
       return true;
