@@ -63,7 +63,7 @@ export function TransparentCardBrick({ publicKey, amount, onSubmit }: {
       const mp = new MercadoPago(publicKey, { locale: "pt-BR" });
       controller = await mp.bricks().create("cardPayment", id, {
         initialization: { amount },
-        customization: { paymentMethods: { maxInstallments: 12, types: { excluded: ["debit_card", "prepaid_card"] } } } },
+        customization: { paymentMethods: { maxInstallments: 12, types: { excluded: ["debit_card", "prepaid_card"] } } },
         callbacks: {
           onReady: () => { if (!disposed) setReady(true); },
           onError: () => { if (!disposed) setFailed(true); },
