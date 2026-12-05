@@ -1,0 +1,48 @@
+name: Webhook HMAC regression
+on:
+  push:
+    branches: [webhook-hmac-fix]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Test actual signature verifier
+        run: |
+          bun -e '
+          import {createHmac} from "node:crypto";
+          import {readFileSync} from "node:fs";
+          import {expect} from "bun:test";
+          const src=readFileSync("src/lib/mercadopago.server.ts","utf8");
+          const start=src.indexOf("export function verifyWebhookSignature");
+          const end=src.indexOf("export async function syncMpOrderToContribution",start);
+          if(start<0||end<0) throw Error("Verifier not found");
+          const moduleSource="import {createHmac,timingSafeEqual} from \"node:crypto\";\n"+src.slice(start,end);
+          await Bun.write("/tmp/webhook-verifier.ts",moduleSource);
+          const {verifyWebhookSignature:verify}=await import("/tmp/webhook-verifier.ts");
+          process.env.MERCADO_PAGO_TRANSPARENT_WEBHOOK_SECRET="synthetic-transparent";
+          process.env.MERCADO_PAGO_WEBHOOK_SECRET="synthetic-pro";
+          const id="ORDTEST123", request="request-test", ts="1796450183";
+          const sign=(key,resource=id.toLowerCase())=>"ts="+ts+",v1="+createHmac("sha256",key).update("id:"+resource+";request-id:"+request+";ts:"+ts+";").digest("hex");
+          const opts={transparent:true,dataId:id,xRequestId:request,xSignature:sign("synthetic-transparent")};
+          expect(verify(opts)).toBe(true);
+          expect(verify({...opts,dataId:id.toLowerCase()})).toBe(true);
+          expect(verify({...opts,xSignature:sign("wrong")})).toBe(false);
+          expect(verify({...opts,xSignature:sign("synthetic-transparent",id)})).toBe(false);
+          expect(verify({...opts,xSignature:sign("synthetic-pro")})).toBe(false);
+          expect(verify({...opts,xSignature:null})).toBe(false);
+          expect(verify({...opts,dataId:"ORDOTHER"})).toBe(false);
+          expect(verify({...opts,xRequestId:"other"})).toBe(false);
+          expect(verify({...opts,xSignature:"ts=123,v1=abc"})).toBe(false);
+          expect(verify({...opts,transparent:false,xSignature:sign("synthetic-pro")})).toBe(true);
+          delete process.env.MERCADO_PAGO_TRANSPARENT_WEBHOOK_SECRET;
+          expect(verify(opts)).toBe(false);
+          console.log("11 signature regression assertions passed");
+          '
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - run: bun run test
