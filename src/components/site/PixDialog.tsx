@@ -16,6 +16,8 @@ import { createMercadoPagoOrder } from "@/lib/mercadopago.functions";
 import { buildPixPayload, generateTxid } from "@/lib/pix";
 import { formatBRL, settingsQuery } from "@/lib/wedding";
 import { Ornament } from "./Ornament";
+import { TransparentPayment, type PaymentDetails } from "./TransparentPayment";
+import { getTransparentCheckoutConfig } from "@/lib/mercadopago-transparent-config.functions";
 
 export interface PixRequest {
   amount?: number | undefined;
@@ -32,7 +34,7 @@ const detailsSchema = z.object({
   amount: z.number({ invalid_type_error: "Informe um valor" }).min(1, "Valor mínimo de R$ 1,00").max(100000),
 });
 
-type Step = "details" | "pay" | "done";
+type Step = "details" | "pay" | "done" | "transparent";
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -63,6 +65,9 @@ function CopyField({ label, value }: { label: string; value: string }) {
 export function PixDialog({ request, onClose }: { request: PixRequest | null; onClose: () => void }) {
   const { data: settings } = useQuery(settingsQuery);
   const createOrderFn = useServerFn(createMercadoPagoOrder);
+  const configFn = useServerFn(getTransparentCheckoutConfig);
+  const { data: transparentConfig } = useQuery({ queryKey: ["transparent-checkout-config"], queryFn: () => configFn() });
+  const [transparentDetails, setTransparentDetails] = useState<PaymentDetails | null>(null);
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -142,6 +147,11 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
       return;
     }
     setErrors({});
+    if (transparentConfig?.enabled) {
+      setTransparentDetails({ giftId: request.giftId ?? null, customAmount: isCatalogGift ? undefined : parsed.data.amount, kind: request.kind, guestName: parsed.data.name, guestEmail: parsed.data.email, guestMessage: parsed.data.message });
+      setStep("transparent");
+      return;
+    }
     checkoutLock.current = true;
     setRedirecting(true);
     try {
@@ -210,7 +220,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
                 {request?.giftTitle ?? "Contribuição simbólica"}
               </DialogTitle>
               <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                Pague com segurança via Mercado Pago (PIX, cartão de crédito ou boleto).
+                {transparentConfig?.enabled ? "Pague com segurança via PIX ou cartão de crédito." : "Pague com segurança via Mercado Pago."}
               </DialogDescription>
             </div>
             {isCatalogGift && request?.amount ? (
@@ -270,7 +280,7 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
                 {redirecting ? <Loader2 className="animate-spin" /> : <CreditCard />}
                 {redirecting ? "Redirecionando..." : "Continuar para pagamento"}
               </Button>
-              <Button
+              {!transparentConfig?.enabled && <Button
                 type="button"
                 variant="ghost"
                 size="sm"
@@ -279,8 +289,16 @@ export function PixDialog({ request, onClose }: { request: PixRequest | null; on
                 disabled={redirecting}
               >
                 <QrCode className="size-3.5" /> Ou pagar via PIX direto
-              </Button>
+              </Button>}
             </div>
+          </div>
+        )}
+
+        {step === "transparent" && transparentDetails && transparentConfig?.enabled && (
+          <div className="space-y-4">
+            <DialogTitle>Pagamento do presente</DialogTitle>
+            <DialogDescription>Escolha PIX ou cartão de crédito.</DialogDescription>
+            <TransparentPayment details={transparentDetails} amount={amount} publicKey={transparentConfig.publicKey}/>
           </div>
         )}
 
