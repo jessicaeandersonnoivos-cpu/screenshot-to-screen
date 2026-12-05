@@ -98,14 +98,7 @@ export async function createMpOrder(params: {
     ],
     config: {
       payment_method: {
-        not_allowed_types: [
-          "ticket",
-          "debit_card",
-          "prepaid_card",
-          "account_money",
-          "digital_currency",
-          "wallet",
-        ],
+        not_allowed_types: ["ticket", "debit_card"],
       },
       online: {
         success_url: `${returnBase}&outcome=success`,
