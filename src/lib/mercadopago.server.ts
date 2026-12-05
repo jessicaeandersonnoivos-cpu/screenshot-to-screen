@@ -261,7 +261,7 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
 
   const payment = approved[0] ?? payments[payments.length - 1];
   const paymentMethod = payment?.payment_method?.type ?? payment?.payment_method?.id ?? "mercadopago";
-  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus);
+  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus) || (transparent && orderStatus === "failed");
   const nextStatus = isReversed ? "cancelled" : isPaid ? "confirmed" : isCancelled ? "cancelled" : "pending";
   // Do not overwrite a concurrent confirmation or a different order.
   const { data: updated, error: updErr } = await supabaseAdmin
