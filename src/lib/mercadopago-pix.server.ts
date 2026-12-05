@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const pixResponse = z.object({
-  id: z.string().min(4),
+  id: z.string().regex(/^[A-Za-z0-9_-]{4,64}$/),
   external_reference: z.string(),
   total_amount: z.coerce.number(),
   status: z.string(),
