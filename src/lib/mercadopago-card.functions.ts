@@ -58,7 +58,8 @@ export const createTransparentCard = createServerFn({ method: "POST" })
           existing.guest_email !== data.guestEmail || existing.guest_message !== message) {
         throw new Error("Intenção de pagamento indisponível.");
       }
-      contribution = { id: existing.id, txid: existing.txid };
+      // Card tokens are single-use; never resubmit a different token for an existing intent.
+      throw new Error("Tentativa já registrada. Consulte a situação antes de pagar novamente.");
     }
     if (!contribution) throw new Error("Não foi possível registrar a contribuição.");
     const order = await createTransparentCardOrder({
