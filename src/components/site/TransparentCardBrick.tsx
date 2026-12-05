@@ -11,7 +11,7 @@ type Controller = { unmount(): void | Promise<void> };
 type SDK = new (key: string, options: { locale: string }) => {
   bricks(): { create(type: "cardPayment", id: string, settings: {
     initialization: { amount: number };
-    customization: { paymentMethods: { maxInstallments: number } };
+    customization: { paymentMethods: { maxInstallments: number; types: { excluded: string[] } } };
     callbacks: { onReady(): void; onError(): void; onSubmit(data: unknown): Promise<void> };
   }): Promise<Controller> };
 };
@@ -63,7 +63,7 @@ export function TransparentCardBrick({ publicKey, amount, onSubmit }: {
       const mp = new MercadoPago(publicKey, { locale: "pt-BR" });
       controller = await mp.bricks().create("cardPayment", id, {
         initialization: { amount },
-        customization: { paymentMethods: { maxInstallments: 12 } },
+        customization: { paymentMethods: { maxInstallments: 12, types: { excluded: ["debit_card", "prepaid_card"] } } } },
         callbacks: {
           onReady: () => { if (!disposed) setReady(true); },
           onError: () => { if (!disposed) setFailed(true); },
