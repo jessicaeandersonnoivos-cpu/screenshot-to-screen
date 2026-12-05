@@ -135,7 +135,7 @@ export const verifyMercadoPagoOrder = createServerFn({ method: "POST" })
 
     const { data: contribution } = await supabaseAdmin
       .from("contributions")
-      .select("txid, status, mp_order_id, gift_title, amount")
+      .select("txid, status, mp_order_id, gift_title, amount, payment_method")
       .eq("txid", data.ref)
       .maybeSingle();
 
@@ -153,7 +153,7 @@ export const verifyMercadoPagoOrder = createServerFn({ method: "POST" })
     }
 
     if (contribution.mp_order_id) {
-      const result = await syncMpOrderToContribution(contribution.mp_order_id);
+      const result = await syncMpOrderToContribution(contribution.mp_order_id, ["pix_transparent", "card_transparent"].includes(contribution.payment_method ?? ""));
       return {
         found: true as const,
         status: result.status,

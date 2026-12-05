@@ -146,8 +146,9 @@ export async function createMpOrder(params: {
   };
 }
 
-export async function fetchMpOrder(orderId: string): Promise<MpOrderResponse | null> {
-  const token = getAccessToken();
+export async function fetchMpOrder(orderId: string, transparent = false): Promise<MpOrderResponse | null> {
+  const token = transparent ? process.env["MERCADO_PAGO_TRANSPARENT_ACCESS_TOKEN"]?.trim() : getAccessToken();
+  if (!token) throw new Error("Credencial de consulta indisponível.");
   const safeId = orderId.trim();
   if (!/^[A-Za-z0-9_-]{4,64}$/.test(safeId)) return null;
 
@@ -173,8 +174,9 @@ export function verifyWebhookSignature(params: {
   xSignature: string | null;
   xRequestId: string | null;
   dataId: string | null;
+  transparent?: boolean;
 }): boolean {
-  const secret = process.env["MERCADO_PAGO_WEBHOOK_SECRET"]?.trim();
+  const secret = process.env[params.transparent ? "MERCADO_PAGO_TRANSPARENT_WEBHOOK_SECRET" : "MERCADO_PAGO_WEBHOOK_SECRET"]?.trim();
   if (!secret || !params.xSignature || !params.xRequestId || !params.dataId) {
     return false;
   }
@@ -198,12 +200,12 @@ export function verifyWebhookSignature(params: {
   return timingSafeEqual(a, b);
 }
 
-export async function syncMpOrderToContribution(orderId: string): Promise<{
+export async function syncMpOrderToContribution(orderId: string, transparent = false): Promise<{
   synced: boolean;
   status: "pending" | "confirmed" | "cancelled";
   mpStatus?: string | undefined;
 }> {
-  const order = await fetchMpOrder(orderId);
+  const order = await fetchMpOrder(orderId, transparent);
   if (!order) {
     return { synced: false, status: "pending" };
   }
@@ -215,12 +217,14 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
 
   const { data: contribution, error: findErr } = await supabaseAdmin
     .from("contributions")
-    .select("id, txid, amount, currency, status, mp_order_id")
+    .select("id, txid, amount, currency, status, mp_order_id, payment_method, provider, mp_status")
     .eq("txid", externalRef)
     .maybeSingle();
 
   if (findErr) throw findErr;
-  if (!contribution || order.id !== orderId.trim() || contribution.mp_order_id !== order.id) {
+  if (!contribution || contribution.provider !== "mercadopago" ||
+      transparent !== ["pix_transparent", "card_transparent"].includes(contribution.payment_method ?? "") ||
+      order.id !== orderId.trim() || contribution.mp_order_id !== order.id) {
     return { synced: false, status: "pending" };
   }
 
@@ -248,13 +252,16 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
 
   const reversalStates = ["refunded", "charged_back", "partially_refunded", "chargeback"];
   const isReversed = [orderStatus, (order.status_detail ?? "").toLowerCase()].some(s => reversalStates.includes(s)) || payments.some(p => [p.status, p.status_detail].some(s => reversalStates.includes((s ?? "").toLowerCase())));
+  if (contribution.mp_status === "reversal_detected" && !isReversed) {
+    return { synced: true, status: "cancelled", mpStatus: order.status };
+  }
   if (contribution.status === "confirmed" && !isReversed) {
     return { synced: true, status: "confirmed", mpStatus: order.status };
   }
 
   const payment = approved[0] ?? payments[payments.length - 1];
   const paymentMethod = payment?.payment_method?.type ?? payment?.payment_method?.id ?? "mercadopago";
-  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus);
+  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus) || (transparent && orderStatus === "failed");
   const nextStatus = isReversed ? "cancelled" : isPaid ? "confirmed" : isCancelled ? "cancelled" : "pending";
   // Do not overwrite a concurrent confirmation or a different order.
   const { data: updated, error: updErr } = await supabaseAdmin
@@ -263,11 +270,12 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
       status: nextStatus,
       ...(nextStatus === "confirmed" ? { confirmed_at: new Date().toISOString() } : {}),
       mp_status: isReversed ? "reversal_detected" : order.status ?? "pending",
-      payment_method: paymentMethod,
+      payment_method: transparent ? contribution.payment_method : paymentMethod,
     })
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
-    .in("status", isReversed ? ["pending", "cancelled", "confirmed"] : ["pending", "cancelled"])
+    .eq("status", contribution.status)
+    .filter("mp_status", contribution.mp_status == null ? "is" : "eq", contribution.mp_status == null ? null : contribution.mp_status)
     .select("status")
     .maybeSingle();
 
@@ -277,12 +285,15 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
   }
   const { data: current, error: readErr } = await supabaseAdmin
     .from("contributions")
-    .select("status")
+    .select("status, mp_status")
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
     .maybeSingle();
   if (readErr) throw readErr;
-  if (current?.status === "confirmed") {
+  if (current?.mp_status === "reversal_detected") {
+    return { synced: true, status: "cancelled", mpStatus: order.status };
+  }
+  if (current?.status === "confirmed" && !isReversed) {
     return { synced: true, status: "confirmed", mpStatus: order.status };
   }
   throw new Error("Mercado Pago: contribution update not applied");

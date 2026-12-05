@@ -37,7 +37,9 @@ export const Route = createFileRoute("/api/public/mercadopago-webhook")({
             "@/lib/mercadopago.server"
           );
 
+          const transparent = url.searchParams.get("integration") === "transparent";
           const isValidSig = verifyWebhookSignature({
+            transparent,
             xSignature: request.headers.get("x-signature"),
             xRequestId: request.headers.get("x-request-id"),
             dataId: dataIdRaw,
@@ -53,7 +55,8 @@ export const Route = createFileRoute("/api/public/mercadopago-webhook")({
             return Response.json({ received: true, ignored: true });
           }
 
-          const result = await syncMpOrderToContribution(dataIdRaw);
+          const result = await syncMpOrderToContribution(dataIdRaw, transparent);
+          if (transparent && !result.synced) return new Response("Order not linked yet", { status: 503 });
           return Response.json({ received: true, synced: result.synced, status: result.status });
         } catch (err) {
           console.error("Mercado Pago webhook error:", err);
