@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/wedding";
+import { verifyMercadoPagoOrder } from "@/lib/mercadopago.functions";
 import { createTransparentPix } from "@/lib/mercadopago-pix.functions";
 import { createTransparentCard } from "@/lib/mercadopago-card.functions";
 import { TransparentCardBrick, type CardSubmission } from "./TransparentCardBrick";
@@ -19,6 +20,8 @@ export type PaymentDetails = {
 export function TransparentPayment({ details, amount, publicKey }: {
   details: PaymentDetails; amount: number; publicKey: string;
 }) {
+  const verifyFn = useServerFn(verifyMercadoPagoOrder);
+  const [status, setStatus] = useState<"pending" | "confirmed" | "cancelled">("pending");
   const pixFn = useServerFn(createTransparentPix);
   const cardFn = useServerFn(createTransparentCard);
   const [method, setMethod] = useState<"pix" | "card" | null>(null);
@@ -36,6 +39,23 @@ export function TransparentPayment({ details, amount, publicKey }: {
       .catch(() => {});
     return () => { active = false; };
   }, [receipt]);
+  useEffect(() => {
+    if (!receipt || status !== "pending") return;
+    let active = true;
+    let checking = false;
+    const check = async () => {
+      if (checking || !active) return;
+      checking = true;
+      try {
+        const result = await verifyFn({ data: { ref: receipt.txid } });
+        if (active && result.found) setStatus(result.status);
+      } catch { /* Keep pending when verification is unavailable. */ }
+      finally { checking = false; }
+    };
+    void check();
+    const timer = window.setInterval(check, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [receipt, status, verifyFn]);
   async function pix() {
     if (lock.current) return;
     lock.current = true;
@@ -70,9 +90,9 @@ export function TransparentPayment({ details, amount, publicKey }: {
     {method === "card" && !receipt && <TransparentCardBrick publicKey={publicKey} amount={amount} onSubmit={card}/>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {receipt && <div className="space-y-3 text-center">
-      {qr && <img src={qr} alt="QR Code PIX" className="mx-auto w-56"/>}
-      {receipt.qrCode && <><textarea readOnly value={receipt.qrCode} className="w-full rounded border p-2 text-xs"/><Button onClick={() => navigator.clipboard.writeText(receipt.qrCode!)}>Copiar PIX</Button></>}
-      <p>Pagamento aguardando confirmação.</p>
+      {status === "pending" && qr && <img src={qr} alt="QR Code PIX" className="mx-auto w-56"/>}
+      {status === "pending" && receipt.qrCode && <><textarea readOnly value={receipt.qrCode} className="w-full rounded border p-2 text-xs"/><Button onClick={() => navigator.clipboard.writeText(receipt.qrCode!)}>Copiar PIX</Button></>}
+      <p role="status">{status === "confirmed" ? "Pagamento confirmado! Muito obrigado pelo carinho." : status === "cancelled" ? "Pagamento cancelado ou expirado. Confira a situação antes de tentar novamente." : "Pagamento aguardando confirmação."}</p>
       <p className="text-xs">Referência: {receipt.txid}</p>
     </div>}
     {method && !intent.current && !busy && <Button variant="ghost" onClick={() => setMethod(null)}>Voltar</Button>}
