@@ -17,8 +17,8 @@ export type PaymentDetails = {
   guestMessage?: string | undefined;
 };
 
-export function TransparentPayment({ details, amount, publicKey }: {
-  details: PaymentDetails; amount: number; publicKey: string;
+export function TransparentPayment({ details, amount, publicKey, onBusyChange }: {
+  details: PaymentDetails; amount: number; publicKey: string; onBusyChange: (busy: boolean) => void;
 }) {
   const verifyFn = useServerFn(verifyMercadoPagoOrder);
   const [status, setStatus] = useState<"pending" | "confirmed" | "cancelled">("pending");
@@ -58,7 +58,7 @@ export function TransparentPayment({ details, amount, publicKey }: {
   }, [receipt, status, verifyFn]);
   async function pix() {
     if (lock.current) return;
-    lock.current = true;
+    lock.current = true; onBusyChange(true);
     setBusy(true); setError("");
     intent.current ??= crypto.randomUUID();
     try {
@@ -66,11 +66,11 @@ export function TransparentPayment({ details, amount, publicKey }: {
       setReceipt(result);
     } catch {
       setError("Não foi possível gerar o PIX. Repita a mesma solicitação ou verifique a tentativa.");
-    } finally { setBusy(false); lock.current = false; }
+    } finally { setBusy(false); lock.current = false; onBusyChange(false); }
   }
   async function card(data: CardSubmission) {
     if (lock.current || intent.current) throw new Error("Tentativa já iniciada.");
-    lock.current = true; setBusy(true); setError("");
+    lock.current = true; onBusyChange(true); setBusy(true); setError("");
     intent.current = crypto.randomUUID();
     try {
       const result = await cardFn({ data: { ...details, ...data, intentId: intent.current } });
@@ -78,7 +78,7 @@ export function TransparentPayment({ details, amount, publicKey }: {
     } catch {
       setError("Não foi possível verificar o pagamento. Não repita antes de conferir a tentativa.");
       throw new Error("Pagamento não verificado.");
-    } finally { setBusy(false); lock.current = false; }
+    } finally { setBusy(false); lock.current = false; onBusyChange(false); }
   }
   return <div className="space-y-4">
     <p className="text-center font-display text-xl text-primary">{formatBRL(amount)}</p>
