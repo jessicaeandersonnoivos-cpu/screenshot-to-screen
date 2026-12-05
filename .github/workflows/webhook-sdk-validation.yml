@@ -1,0 +1,25 @@
+name: Webhook SDK validation
+on:
+  push:
+    branches: [webhook-sdk-validation]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun add --exact mercadopago@3.6.1
+      - name: Test official signature validator
+        run: |
+          bun -e 'import { WebhookSignatureValidator } from "mercadopago"; import { createHmac } from "node:crypto"; const secret="synthetic-test-secret", dataId="ordtest123", xRequestId="test-request", ts=String(Math.floor(Date.now()/1000)); const v1=createHmac("sha256",secret).update("id:"+dataId+";request-id:"+xRequestId+";ts:"+ts+";").digest("hex"); const opts={secret,dataId,xRequestId,xSignature:"ts="+ts+",v1="+v1}; WebhookSignatureValidator.validate(opts); let rejected=false; try { WebhookSignatureValidator.validate({...opts,secret:"wrong-test-secret"}); } catch { rejected=true; } if(!rejected) throw Error("Invalid signature accepted"); console.log("Valid signature accepted and invalid signature rejected");'
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - run: bun run test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-dependency-files
+          path: |
+            package.json
+            bun.lock
