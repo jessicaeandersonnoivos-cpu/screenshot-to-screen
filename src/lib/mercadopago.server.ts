@@ -146,8 +146,9 @@ export async function createMpOrder(params: {
   };
 }
 
-export async function fetchMpOrder(orderId: string): Promise<MpOrderResponse | null> {
-  const token = getAccessToken();
+export async function fetchMpOrder(orderId: string, transparent = false): Promise<MpOrderResponse | null> {
+  const token = transparent ? process.env["MERCADO_PAGO_TRANSPARENT_ACCESS_TOKEN"]?.trim() : getAccessToken();
+  if (!token) throw new Error("Credencial de consulta indisponível.");
   const safeId = orderId.trim();
   if (!/^[A-Za-z0-9_-]{4,64}$/.test(safeId)) return null;
 
@@ -173,8 +174,9 @@ export function verifyWebhookSignature(params: {
   xSignature: string | null;
   xRequestId: string | null;
   dataId: string | null;
+  transparent?: boolean;
 }): boolean {
-  const secret = process.env["MERCADO_PAGO_WEBHOOK_SECRET"]?.trim();
+  const secret = process.env[params.transparent ? "MERCADO_PAGO_TRANSPARENT_WEBHOOK_SECRET" : "MERCADO_PAGO_WEBHOOK_SECRET"]?.trim();
   if (!secret || !params.xSignature || !params.xRequestId || !params.dataId) {
     return false;
   }
@@ -198,12 +200,12 @@ export function verifyWebhookSignature(params: {
   return timingSafeEqual(a, b);
 }
 
-export async function syncMpOrderToContribution(orderId: string): Promise<{
+export async function syncMpOrderToContribution(orderId: string, transparent = false): Promise<{
   synced: boolean;
   status: "pending" | "confirmed" | "cancelled";
   mpStatus?: string | undefined;
 }> {
-  const order = await fetchMpOrder(orderId);
+  const order = await fetchMpOrder(orderId, transparent);
   if (!order) {
     return { synced: false, status: "pending" };
   }
@@ -215,12 +217,14 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
 
   const { data: contribution, error: findErr } = await supabaseAdmin
     .from("contributions")
-    .select("id, txid, amount, currency, status, mp_order_id")
+    .select("id, txid, amount, currency, status, mp_order_id, payment_method, provider")
     .eq("txid", externalRef)
     .maybeSingle();
 
   if (findErr) throw findErr;
-  if (!contribution || order.id !== orderId.trim() || contribution.mp_order_id !== order.id) {
+  if (!contribution || contribution.provider !== "mercadopago" ||
+      transparent !== ["pix_transparent", "card_transparent"].includes(contribution.payment_method ?? "") ||
+      order.id !== orderId.trim() || contribution.mp_order_id !== order.id) {
     return { synced: false, status: "pending" };
   }
 
@@ -263,7 +267,7 @@ export async function syncMpOrderToContribution(orderId: string): Promise<{
       status: nextStatus,
       ...(nextStatus === "confirmed" ? { confirmed_at: new Date().toISOString() } : {}),
       mp_status: isReversed ? "reversal_detected" : order.status ?? "pending",
-      payment_method: paymentMethod,
+      payment_method: transparent ? contribution.payment_method : paymentMethod,
     })
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
