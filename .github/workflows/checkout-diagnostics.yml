@@ -16,14 +16,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+        id: install
+        run: bun install --frozen-lockfile
       - name: TypeScript
-        run: npx tsc --noEmit
+        run: bun run tsc --noEmit
       - name: Build
-        if: ${{ !cancelled() }}
-        run: npm run build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run build
       - name: Tests
-        if: ${{ !cancelled() }}
-        run: npm test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run test
