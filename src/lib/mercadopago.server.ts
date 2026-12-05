@@ -1,4 +1,3 @@
-import { WebhookSignatureValidator, InvalidWebhookSignatureError } from "mercadopago";
 import { createHmac, timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
@@ -196,39 +195,6 @@ export function verifyWebhookSignature(params: {
   const ts = parts["ts"];
   const v1 = parts["v1"];
   if (!ts || !/^\d+$/.test(ts) || !v1 || !/^[a-fA-F0-9]{64}$/.test(v1)) return reject("malformed_signature");
-
-  if (params.transparent) {
-    try {
-      WebhookSignatureValidator.validate({
-        secret, dataId: params.dataId.toLowerCase(), xRequestId: params.xRequestId,
-        xSignature: params.xSignature,
-      });
-      return true;
-    } catch (error) {
-      if (error instanceof InvalidWebhookSignatureError) {
-        // Diagnostics only: never authorize using an alternative manifest or secret.
-        const matches = (key: string | undefined, id: string): boolean => {
-          if (!key) return false;
-          const manifest = `id:${id};request-id:${params.xRequestId};ts:${ts};`;
-          const digest = createHmac("sha256", key).update(manifest).digest();
-          return timingSafeEqual(Buffer.from(v1, "hex"), digest);
-        };
-        const id = params.dataId;
-        const legacySecret = process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim();
-        console.warn("MP webhook signature diagnostic", {
-          rawIdMatches: matches(secret, id),
-          lowercaseIdMatches: matches(secret, id.toLowerCase()),
-          legacyRawIdMatches: matches(legacySecret, id),
-          legacyLowercaseIdMatches: matches(legacySecret, id.toLowerCase()),
-          idHasUppercase: id !== id.toLowerCase(),
-          timestampDigits: ts.length,
-          legacySecretConfigured: Boolean(legacySecret),
-        });
-        return reject("sdk_signature_rejected");
-      }
-      return reject("sdk_validation_error");
-    }
-  }
 
   const manifest = `id:${params.dataId.toLowerCase()};request-id:${params.xRequestId};ts:${ts};`;
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
