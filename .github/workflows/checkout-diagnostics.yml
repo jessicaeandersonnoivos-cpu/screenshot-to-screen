@@ -1,0 +1,29 @@
+name: Checkout diagnostics
+on:
+  push:
+    branches: [checkout-transparente]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
