@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
 import { Check, Copy, CreditCard, Heart, Loader2, QrCode } from "lucide-react";
 import { toast } from "sonner";
@@ -12,12 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { createMercadoPagoOrder } from "@/lib/mercadopago.functions";
+import { createMercadoPagoOrder } from "@/lib/payment-api";
 import { buildPixPayload, generateTxid } from "@/lib/pix";
 import { formatBRL, settingsQuery } from "@/lib/wedding";
 import { Ornament } from "./Ornament";
 import { TransparentPayment, type PaymentDetails } from "./TransparentPayment";
-import { getTransparentCheckoutConfig } from "@/lib/mercadopago-transparent-config.functions";
+import { getTransparentCheckoutConfig } from "@/lib/payment-api";
 
 export interface PixRequest {
   amount?: number | undefined;
@@ -64,8 +63,8 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 export function PixDialog({ request, onClose }: { request: PixRequest | null; onClose: () => void }) {
   const { data: settings } = useQuery(settingsQuery);
-  const createOrderFn = useServerFn(createMercadoPagoOrder);
-  const configFn = useServerFn(getTransparentCheckoutConfig);
+  const createOrderFn = createMercadoPagoOrder;
+  const configFn = getTransparentCheckoutConfig;
   const { data: transparentConfig } = useQuery({ queryKey: ["transparent-checkout-config"], queryFn: () => configFn() });
   const [transparentDetails, setTransparentDetails] = useState<PaymentDetails | null>(null);
   const [step, setStep] = useState<Step>("details");

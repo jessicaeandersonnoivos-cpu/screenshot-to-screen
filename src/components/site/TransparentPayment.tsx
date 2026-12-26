@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/wedding";
-import { recoverTransparentPayment } from "@/lib/mercadopago-recovery.functions";
-import { verifyMercadoPagoOrder } from "@/lib/mercadopago.functions";
-import { createTransparentPix } from "@/lib/mercadopago-pix.functions";
-import { createTransparentCard } from "@/lib/mercadopago-card.functions";
+import { recoverTransparentPayment } from "@/lib/payment-api";
+import { verifyMercadoPagoOrder } from "@/lib/payment-api";
+import { createTransparentPix } from "@/lib/payment-api";
+import { createTransparentCard } from "@/lib/payment-api";
 import { TransparentCardBrick, type CardSubmission } from "./TransparentCardBrick";
 
 export type PaymentDetails = {
@@ -21,14 +20,14 @@ export type PaymentDetails = {
 export function TransparentPayment({ details, amount, publicKey, onBusyChange }: {
   details: PaymentDetails; amount: number; publicKey: string; onBusyChange: (busy: boolean) => void;
 }) {
-  const recoverFn = useServerFn(recoverTransparentPayment);
+  const recoverFn = recoverTransparentPayment;
   const storageKey = "wedding:transparent:active-intent";
   const [restoring, setRestoring] = useState(true);
   const [blocked, setBlocked] = useState(false);
-  const verifyFn = useServerFn(verifyMercadoPagoOrder);
+  const verifyFn = verifyMercadoPagoOrder;
   const [status, setStatus] = useState<"pending" | "confirmed" | "cancelled">("pending");
-  const pixFn = useServerFn(createTransparentPix);
-  const cardFn = useServerFn(createTransparentCard);
+  const pixFn = createTransparentPix;
+  const cardFn = createTransparentCard;
   const [method, setMethod] = useState<"pix" | "card" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +51,7 @@ export function TransparentPayment({ details, amount, publicKey, onBusyChange }:
       if (checking || !active) return;
       checking = true;
       try {
-        const result = await verifyFn({ data: { ref: receipt.txid } });
+        const result = await verifyFn({ data: { ref: receipt.txid, ...(intent.current ? { intentId: intent.current } : {}) } });
         if (active && result.found) setStatus(result.status);
       } catch { /* Keep pending when verification is unavailable. */ }
       finally { checking = false; }

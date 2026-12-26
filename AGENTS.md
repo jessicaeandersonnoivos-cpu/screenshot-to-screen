@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Hybrid payment boundary
+- Payment HTTP routes and legacy server functions delegate to one server-only operations module to preserve financial rules across transports.
+- Guest payment access requires a separate 256-bit possession proof bound to the persisted idempotency key; UUIDs, Origin and CORS do not authorize access.
+- The payment rate limiter is bounded best-effort per-instance accounting, never a global quota or a shared promise/queue.

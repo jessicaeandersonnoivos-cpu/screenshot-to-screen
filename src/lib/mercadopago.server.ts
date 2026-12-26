@@ -23,7 +23,7 @@ export function resolveReturnOrigin(clientOrigin?: string): string {
       if (
         url.protocol === "https:" &&
         !url.hostname.startsWith("id-preview--") &&
-        url.hostname === new URL(PUBLISHED_ORIGIN).hostname
+        [PUBLISHED_ORIGIN, "https://casamentoandersonjessica.vercel.app"].includes(url.origin)
       ) {
         return url.origin;
       }
@@ -121,7 +121,7 @@ export async function createMpOrder(params: {
 
   if (!res.ok) {
     const errText = await res.text();
-    console.error(`Mercado Pago POST /v1/orders failed [${res.status}]:`, errText);
+    console.error("Mercado Pago order creation failed", { status: res.status });
     let diagnostic = "";
     try {
       const parsed = JSON.parse(errText);
@@ -135,7 +135,7 @@ export async function createMpOrder(params: {
   const checkoutUrl = data.checkout_url ?? data.integration_data?.checkout_url;
 
   if (!data.id || !checkoutUrl) {
-    console.error("Mercado Pago order missing id or checkout_url:", JSON.stringify({ id: data.id, status: data.status }));
+    console.error("Mercado Pago order missing checkout data");
     throw new Error("O Mercado Pago não retornou a URL de checkout para esta ordem.");
   }
 
@@ -163,7 +163,7 @@ export async function fetchMpOrder(orderId: string, transparent = false): Promis
   if (res.status === 404) return null;
   if (!res.ok) {
     const errText = await res.text();
-    console.error(`Mercado Pago GET /v1/orders/${safeId} failed [${res.status}]:`, errText);
+    console.error("Mercado Pago order lookup failed", { status: res.status });
     throw new Error(`Erro ao consultar ordem no Mercado Pago [${res.status}]`);
   }
 

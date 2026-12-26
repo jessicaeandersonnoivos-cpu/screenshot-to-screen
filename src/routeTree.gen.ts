@@ -16,6 +16,12 @@ import { Route as PresentesRouteImport } from './routes/presentes'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminEntrarRouteImport } from './routes/admin.entrar'
 import { Route as ApiPublicMercadopagoWebhookRouteImport } from './routes/api/public/mercadopago-webhook'
+import { Route as ApiPublicMpOrdersRouteImport } from './routes/api/public/mp/orders'
+import { Route as ApiPublicMpTransparentCardRouteImport } from './routes/api/public/mp/transparent-card'
+import { Route as ApiPublicMpTransparentConfigRouteImport } from './routes/api/public/mp/transparent-config'
+import { Route as ApiPublicMpTransparentPixRouteImport } from './routes/api/public/mp/transparent-pix'
+import { Route as ApiPublicMpTransparentRecoverRouteImport } from './routes/api/public/mp/transparent-recover'
+import { Route as ApiPublicMpVerifyRouteImport } from './routes/api/public/mp/verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,6 +59,40 @@ const ApiPublicMercadopagoWebhookRoute =
     path: '/api/public/mercadopago-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMpOrdersRoute = ApiPublicMpOrdersRouteImport.update({
+  id: '/api/public/mp/orders',
+  path: '/api/public/mp/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMpTransparentCardRoute =
+  ApiPublicMpTransparentCardRouteImport.update({
+    id: '/api/public/mp/transparent-card',
+    path: '/api/public/mp/transparent-card',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMpTransparentConfigRoute =
+  ApiPublicMpTransparentConfigRouteImport.update({
+    id: '/api/public/mp/transparent-config',
+    path: '/api/public/mp/transparent-config',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMpTransparentPixRoute =
+  ApiPublicMpTransparentPixRouteImport.update({
+    id: '/api/public/mp/transparent-pix',
+    path: '/api/public/mp/transparent-pix',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMpTransparentRecoverRoute =
+  ApiPublicMpTransparentRecoverRouteImport.update({
+    id: '/api/public/mp/transparent-recover',
+    path: '/api/public/mp/transparent-recover',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMpVerifyRoute = ApiPublicMpVerifyRouteImport.update({
+  id: '/api/public/mp/verify',
+  path: '/api/public/mp/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -62,6 +102,12 @@ export interface FileRoutesByFullPath {
   '/admin/entrar': typeof AdminEntrarRoute
   '/admin/': typeof AdminIndexRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
+  '/api/public/mp/orders': typeof ApiPublicMpOrdersRoute
+  '/api/public/mp/transparent-card': typeof ApiPublicMpTransparentCardRoute
+  '/api/public/mp/transparent-config': typeof ApiPublicMpTransparentConfigRoute
+  '/api/public/mp/transparent-pix': typeof ApiPublicMpTransparentPixRoute
+  '/api/public/mp/transparent-recover': typeof ApiPublicMpTransparentRecoverRoute
+  '/api/public/mp/verify': typeof ApiPublicMpVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -71,6 +117,12 @@ export interface FileRoutesByTo {
   '/admin/entrar': typeof AdminEntrarRoute
   '/admin': typeof AdminIndexRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
+  '/api/public/mp/orders': typeof ApiPublicMpOrdersRoute
+  '/api/public/mp/transparent-card': typeof ApiPublicMpTransparentCardRoute
+  '/api/public/mp/transparent-config': typeof ApiPublicMpTransparentConfigRoute
+  '/api/public/mp/transparent-pix': typeof ApiPublicMpTransparentPixRoute
+  '/api/public/mp/transparent-recover': typeof ApiPublicMpTransparentRecoverRoute
+  '/api/public/mp/verify': typeof ApiPublicMpVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -81,6 +133,12 @@ export interface FileRoutesById {
   '/admin/entrar': typeof AdminEntrarRoute
   '/admin/': typeof AdminIndexRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
+  '/api/public/mp/orders': typeof ApiPublicMpOrdersRoute
+  '/api/public/mp/transparent-card': typeof ApiPublicMpTransparentCardRoute
+  '/api/public/mp/transparent-config': typeof ApiPublicMpTransparentConfigRoute
+  '/api/public/mp/transparent-pix': typeof ApiPublicMpTransparentPixRoute
+  '/api/public/mp/transparent-recover': typeof ApiPublicMpTransparentRecoverRoute
+  '/api/public/mp/verify': typeof ApiPublicMpVerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -92,6 +150,12 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/admin/'
     | '/api/public/mercadopago-webhook'
+    | '/api/public/mp/orders'
+    | '/api/public/mp/transparent-card'
+    | '/api/public/mp/transparent-config'
+    | '/api/public/mp/transparent-pix'
+    | '/api/public/mp/transparent-recover'
+    | '/api/public/mp/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -101,6 +165,12 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/admin'
     | '/api/public/mercadopago-webhook'
+    | '/api/public/mp/orders'
+    | '/api/public/mp/transparent-card'
+    | '/api/public/mp/transparent-config'
+    | '/api/public/mp/transparent-pix'
+    | '/api/public/mp/transparent-recover'
+    | '/api/public/mp/verify'
   id:
     | '__root__'
     | '/'
@@ -110,6 +180,12 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/admin/'
     | '/api/public/mercadopago-webhook'
+    | '/api/public/mp/orders'
+    | '/api/public/mp/transparent-card'
+    | '/api/public/mp/transparent-config'
+    | '/api/public/mp/transparent-pix'
+    | '/api/public/mp/transparent-recover'
+    | '/api/public/mp/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -120,6 +196,12 @@ export interface RootRouteChildren {
   AdminEntrarRoute: typeof AdminEntrarRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiPublicMercadopagoWebhookRoute: typeof ApiPublicMercadopagoWebhookRoute
+  ApiPublicMpOrdersRoute: typeof ApiPublicMpOrdersRoute
+  ApiPublicMpTransparentCardRoute: typeof ApiPublicMpTransparentCardRoute
+  ApiPublicMpTransparentConfigRoute: typeof ApiPublicMpTransparentConfigRoute
+  ApiPublicMpTransparentPixRoute: typeof ApiPublicMpTransparentPixRoute
+  ApiPublicMpTransparentRecoverRoute: typeof ApiPublicMpTransparentRecoverRoute
+  ApiPublicMpVerifyRoute: typeof ApiPublicMpVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -173,6 +255,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMercadopagoWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mp/orders': {
+      id: '/api/public/mp/orders'
+      path: '/api/public/mp/orders'
+      fullPath: '/api/public/mp/orders'
+      preLoaderRoute: typeof ApiPublicMpOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mp/transparent-card': {
+      id: '/api/public/mp/transparent-card'
+      path: '/api/public/mp/transparent-card'
+      fullPath: '/api/public/mp/transparent-card'
+      preLoaderRoute: typeof ApiPublicMpTransparentCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mp/transparent-config': {
+      id: '/api/public/mp/transparent-config'
+      path: '/api/public/mp/transparent-config'
+      fullPath: '/api/public/mp/transparent-config'
+      preLoaderRoute: typeof ApiPublicMpTransparentConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mp/transparent-pix': {
+      id: '/api/public/mp/transparent-pix'
+      path: '/api/public/mp/transparent-pix'
+      fullPath: '/api/public/mp/transparent-pix'
+      preLoaderRoute: typeof ApiPublicMpTransparentPixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mp/transparent-recover': {
+      id: '/api/public/mp/transparent-recover'
+      path: '/api/public/mp/transparent-recover'
+      fullPath: '/api/public/mp/transparent-recover'
+      preLoaderRoute: typeof ApiPublicMpTransparentRecoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mp/verify': {
+      id: '/api/public/mp/verify'
+      path: '/api/public/mp/verify'
+      fullPath: '/api/public/mp/verify'
+      preLoaderRoute: typeof ApiPublicMpVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -184,6 +308,12 @@ const rootRouteChildren: RootRouteChildren = {
   AdminEntrarRoute: AdminEntrarRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiPublicMercadopagoWebhookRoute: ApiPublicMercadopagoWebhookRoute,
+  ApiPublicMpOrdersRoute: ApiPublicMpOrdersRoute,
+  ApiPublicMpTransparentCardRoute: ApiPublicMpTransparentCardRoute,
+  ApiPublicMpTransparentConfigRoute: ApiPublicMpTransparentConfigRoute,
+  ApiPublicMpTransparentPixRoute: ApiPublicMpTransparentPixRoute,
+  ApiPublicMpTransparentRecoverRoute: ApiPublicMpTransparentRecoverRoute,
+  ApiPublicMpVerifyRoute: ApiPublicMpVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

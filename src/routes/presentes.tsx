@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, HeartHandshake } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { DreamsChecklist, progressFor } from "@/components/site/DreamsChecklist";
 import { useGifting } from "@/components/site/GiftingProvider";
 import { SectionTitle } from "@/components/site/Ornament";
-import { verifyMercadoPagoOrder } from "@/lib/mercadopago.functions";
+import { verifyMercadoPagoOrder } from "@/lib/payment-api";
 import {
   formatBRL,
   giftImage,
@@ -164,7 +163,7 @@ function GiftsPage() {
   const { data: progress } = useSuspenseQuery(progressQuery);
   const { openPix } = useGifting();
   const queryClient = useQueryClient();
-  const verifyOrderFn = useServerFn(verifyMercadoPagoOrder);
+  const verifyOrderFn = verifyMercadoPagoOrder;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
