@@ -56,6 +56,13 @@ describe("Payment financial and ownership rules (mock provider, no real charges)
     expect((await operations.verifyMercadoPagoOrder({ ref: receipt.txid, intentId: data.intentId, accessProof: data.accessProof })).status).toBe("confirmed"); expect(state.rows[0]?.['status']).toBe("confirmed");
     expect((await syncMpOrderToContribution("ORDTEST123")).status).toBe("confirmed"); expect(state.rows).toHaveLength(1);
   });
+  it("syncs a transparent Pix webhook even without the integration flag and with net paid_amount", async () => {
+    const receipt = await operations.createTransparentPix(data);
+    state.order = { id: "ORDTEST123", external_reference: receipt.txid, total_amount: "50.00", total_paid_amount: "50.00", currency: "BRL", status: "processed", status_detail: "accredited", transactions: { payments: [{ status: "processed", amount: "50.00", paid_amount: "47.28" }] } };
+    expect((await syncMpOrderToContribution("ORDTEST123", false)).status).toBe("confirmed");
+    expect(state.rows[0]?.['status']).toBe("confirmed");
+    expect(state.rows[0]?.['payment_method']).toBe("pix_transparent");
+  });
   it("keeps HMAC verification: accepts a valid signature and rejects a forged one", () => {
     const v1 = createHmac("sha256", "unit-test-only").update("id:ordtest123;request-id:req1;ts:123;").digest("hex"); const params = { xSignature: `ts=123,v1=${v1}`, xRequestId: "req1", dataId: "ORDTEST123" };
     expect(verifyWebhookSignature(params)).toBe(true); expect(verifyWebhookSignature({ ...params, dataId: "OTHER" })).toBe(false);

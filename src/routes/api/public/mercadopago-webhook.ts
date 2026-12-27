@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/public/mercadopago-webhook")({
           }
 
           const result = await syncMpOrderToContribution(dataIdRaw, transparent);
-          if (transparent && !result.synced) return new Response("Order not linked yet", { status: 503 });
+          if (!result.synced) return new Response("Order not linked yet", { status: 503 });
           return Response.json({ received: true, synced: result.synced, status: result.status });
         } catch (err) {
           console.error("Mercado Pago webhook error:", err);

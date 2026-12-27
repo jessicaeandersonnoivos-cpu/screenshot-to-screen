@@ -227,8 +227,9 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
     .maybeSingle();
 
   if (findErr) throw findErr;
+  // O método gravado na contribuição é a fonte da verdade: o webhook pode
+  // chegar sem o parâmetro de integração e não deve impedir a sincronização.
   if (!contribution || contribution.provider !== "mercadopago" ||
-      transparent !== ["pix_transparent", "card_transparent"].includes(contribution.payment_method ?? "") ||
       order.id !== orderId.trim() || contribution.mp_order_id !== order.id) {
     return { synced: false, status: "pending" };
   }
@@ -246,7 +247,8 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
     return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN;
   };
   const expected = cents(contribution.amount);
-  const paid = approved.reduce((sum, p) => sum + cents(p.paid_amount), 0);
+  // paid_amount pode vir líquido de taxas; o valor bruto é amount/total_paid_amount.
+  const paid = approved.reduce((sum, p) => sum + cents(p.amount ?? p.paid_amount), 0);
   const reportedPaid = order.total_paid_amount == null ? paid : cents(order.total_paid_amount);
   const currencyMatches = (contribution.currency || "BRL").toUpperCase() === "BRL" &&
     (!order.currency || order.currency.toUpperCase() === "BRL");
@@ -266,7 +268,7 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
 
   const payment = approved[0] ?? payments[payments.length - 1];
   const paymentMethod = payment?.payment_method?.type ?? payment?.payment_method?.id ?? "mercadopago";
-  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus) || (transparent && orderStatus === "failed");
+  const isCancelled = ["canceled", "cancelled", "expired", "refunded"].includes(orderStatus) || orderStatus === "failed";
   const nextStatus = isReversed ? "cancelled" : isPaid ? "confirmed" : isCancelled ? "cancelled" : "pending";
   // Do not overwrite a concurrent confirmation or a different order.
   const { data: updated, error: updErr } = await supabaseAdmin
@@ -275,7 +277,7 @@ export async function syncMpOrderToContribution(orderId: string, transparent = f
       status: nextStatus,
       ...(nextStatus === "confirmed" ? { confirmed_at: new Date().toISOString() } : {}),
       mp_status: isReversed ? "reversal_detected" : order.status ?? "pending",
-      payment_method: transparent ? contribution.payment_method : paymentMethod,
+      payment_method: ["pix_transparent", "card_transparent"].includes(contribution.payment_method ?? "") ? contribution.payment_method : paymentMethod,
     })
     .eq("id", contribution.id)
     .eq("mp_order_id", order.id)
