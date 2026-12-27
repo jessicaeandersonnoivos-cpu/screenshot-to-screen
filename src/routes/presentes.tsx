@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { CheckCircle2, HeartHandshake } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { DreamsChecklist, progressFor } from "@/components/site/DreamsChecklist";
 import { useGifting } from "@/components/site/GiftingProvider";
@@ -117,46 +116,6 @@ function GiftCard({ gift, confirmed }: { gift: Gift; confirmed: number }) {
   );
 }
 
-function CustomGiftCard() {
-  const { openPix } = useGifting();
-  const [amount, setAmount] = useState("");
-  const value = Number(amount.replace(",", "."));
-  return (
-    <article className="paper-card flex flex-col items-center justify-center border-dashed border-gold-soft p-8 text-center">
-      <HeartHandshake className="size-10 text-gold" strokeWidth={1.1} />
-      <h3 className="mt-4 text-2xl text-primary">Valor personalizado</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Prefere escolher o valor? Presenteie com a quantia que o seu coração mandar.
-      </p>
-      <div className="mt-6 flex w-full items-center gap-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">R$</span>
-        <Input
-          aria-label="Valor personalizado"
-          inputMode="decimal"
-          placeholder="0,00"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
-          className="h-10 font-display text-lg text-primary"
-        />
-      </div>
-      <Button
-        variant="gold"
-        size="xl"
-        className="mt-5 w-full"
-        onClick={() =>
-          openPix({
-            amount: Number.isFinite(value) && value > 0 ? value : undefined,
-            giftTitle: "Presente com valor personalizado",
-            kind: "gift",
-          })
-        }
-      >
-        Presentear
-      </Button>
-    </article>
-  );
-}
-
 function GiftsPage() {
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const { data: gifts } = useSuspenseQuery(giftsQuery);
@@ -198,7 +157,6 @@ function GiftsPage() {
         {gifts.filter((g) => (g.category ?? "Presentes especiais") === "Presentes especiais").map((g) => (
           <GiftCard key={g.id} gift={g} confirmed={progressFor(progress, g.id)} />
         ))}
-        <CustomGiftCard />
       </div>
 
       <section className="mt-16">
