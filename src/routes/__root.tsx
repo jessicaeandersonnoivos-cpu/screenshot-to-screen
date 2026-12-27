@@ -96,7 +96,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Convite de casamento de Jéssica e Anderson: confirme sua presença e conheça a lista de presentes.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://casamentoandersonjessica.vercel.app/" },
+      {
+        property: "og:image",
+        content: "https://casamentoandersonjessica.vercel.app/assets/hero-arch-DLL-bgg6.jpg",
+      },
+      { property: "og:image:width", content: "1280" },
+      { property: "og:image:height", content: "1280" },
+      {
+        property: "og:image:alt",
+        content: "Ilustração em aquarela do arco florido da cerimônia de casamento de Jéssica e Anderson",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:image",
+        content: "https://casamentoandersonjessica.vercel.app/assets/hero-arch-DLL-bgg6.jpg",
+      },
     ],
     links: [
       {
