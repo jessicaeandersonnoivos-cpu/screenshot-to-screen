@@ -50,6 +50,9 @@ Contagem local, janela de 60 segundos: criação 8, consultas 30, configuração
 - Para um teste fim a fim financeiro sem cobrança, usar ambiente e contas de teste oficiais Mercado Pago em uma sessão de validação autorizada separadamente. Não alternar os secrets atuais durante esta implementação. Com as credenciais atuais intocadas, aprovação bancária real e entrega real de webhook não são comprovadas pelos testes simulados.
 
 ## Pendências
+- A tentativa de publicação foi recusada na confirmação. Os novos endpoints não foram publicados: GET /api/public/mp/transparent-config no domínio publicado retornou 404. O webhook existente retornou 200 no GET de saúde.
+- Os 41 testes automatizados passaram. Os seis endpoints locais responderam OPTIONS 204; os cinco POSTs rejeitaram entradas inválidas com 400; origem externa foi rejeitada com 403. Configuração local retornou 200.
+- Navegador local: lista de presentes, detalhes, validação do formulário e tela de entrada administrativa conferidos. Sessão administrativa autenticada, pagamento bancário real e entrega real de webhook não foram exercitados. A revisão independente automática não está disponível no plano Free deste workspace.
 - Autorização do retorno de autenticação na lista externa Vercel.
 - Empacotamento e deploy do frontend na Vercel.
 - Teste integrado no domínio Vercel, sessão real administrativa e notificação financeira real em ambiente de teste autorizado.
