@@ -46,8 +46,6 @@ const schema = z.object({
     .min(8, "Informe um telefone/WhatsApp válido")
     .max(30)
     .regex(/^[0-9()+\-\s]+$/, "Use apenas números"),
-  party_size: z.coerce.number().int().min(1, "Mínimo 1 pessoa").max(20, "Máximo 20 pessoas"),
-  companions: z.string().trim().max(600).optional(),
   attending: z.enum(["yes", "no"], { required_error: "Escolha uma opção" }),
   notes: z.string().trim().max(1000).optional(),
 });
@@ -61,23 +59,20 @@ function RsvpPage() {
     register,
     handleSubmit,
     control,
-    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { party_size: 1 },
   });
-
-  const attending = watch("attending");
 
   async function onSubmit(values: FormValues) {
     const isAttending = values.attending === "yes";
     const { error } = await supabase.from("rsvps").insert({
       full_name: values.full_name,
       phone: values.phone,
-      party_size: isAttending ? values.party_size : 1,
-      companions: isAttending ? values.companions || null : null,
+      // Convite individual: cada confirmação vale apenas para a própria pessoa.
+      party_size: 1,
+      companions: null,
       attending: isAttending,
       notes: values.notes || null,
     });
@@ -163,21 +158,11 @@ function RsvpPage() {
             )}
           />
           {errors.attending && <p className="text-xs text-destructive">{errors.attending.message}</p>}
+          <p className="text-sm text-muted-foreground">
+            O convite é individual: pedimos que cada convidado confirme apenas a própria presença.
+          </p>
         </div>
 
-        {attending !== "no" && (
-          <>
-            <div className="space-y-2">
-              <Label htmlFor="party_size">Quantidade de pessoas (incluindo você)</Label>
-              <Input id="party_size" type="number" min={1} max={20} {...register("party_size")} className="max-w-32" />
-              {errors.party_size && <p className="text-xs text-destructive">{errors.party_size.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="companions">Nome dos acompanhantes</Label>
-              <Textarea id="companions" rows={3} placeholder="Um nome por linha" {...register("companions")} />
-            </div>
-          </>
-        )}
 
         <div className="space-y-2">
           <Label htmlFor="notes">Observações</Label>
